@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge %}{% from "icons.html" import icon %}
+{% block title %}Find a charger{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Find a charger</h1><p>Distances are measured from your selected location (simulated geolocation).</p></div></div>
+<form class="card filters mb" method="get" role="search" aria-label="Charger search filters">
+  <div class="field"><label for="district">My location</label>
+    <select id="district" name="district">{% for d in districts %}<option {{ 'selected' if d == params.district }}>{{ d }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="connector">Connector</label>
+    <select id="connector" name="connector"><option value="">Any connector</option>
+      {% for c in connectors %}<option {{ 'selected' if c == params.connector }}>{{ c }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="max_price">Max price (SAR/kWh)</label>
+    <input id="max_price" name="max_price" type="number" step="0.05" min="0.05" value="{{ params.max_price }}" placeholder="Any"></div>
+  <div class="field"><label for="sort">Sort by</label>
+    <select id="sort" name="sort"><option value="distance" {{ 'selected' if params.sort == 'distance' }}>Nearest first</option>
+      <option value="price" {{ 'selected' if params.sort == 'price' }}>Cheapest first</option></select></div>
+  <div class="field" style="flex:0 1 auto"><label class="checkbox"><input type="checkbox" name="available" value="1" {{ 'checked' if params.available }}> Available now only</label></div>
+  <button class="btn" type="submit">{{ icon('search', 18) }}Search</button>
+</form>
+<p class="muted" role="status">{{ results|length }} station{{ '' if results|length == 1 else 's' }} found{% if vehicle %} · your vehicle uses <strong>{{ vehicle.connector_type }}</strong>{% endif %}. Flagged and out-of-service chargers are hidden.</p>
+<div class="stack">
+{% for st in results %}
+  <section class="card station-card" aria-label="{{ st.name }}">
+    <div class="head">
+      <div><h3>{{ st.name }}</h3><div class="muted">{{ st.address }}</div>
+        <div class="chips"><span class="chip">{{ icon('map-pin', 14) }}{{ st.district }}</span> <span class="chip">{{ icon('plug', 14) }}{{ st.available_count }} of {{ st.chargers|length }} available now</span> <span class="chip">from SAR {{ '%.2f'|format(st.min_price) }}/kWh</span></div></div>
+      <div class="distance"><strong>{{ icon('map-pin', 18) }}{{ '%.1f'|format(st.distance_km) }} km</strong><span class="muted">from {{ params.district }}</span></div>
+    </div>
+    {% for c in st.chargers %}
+    <div class="charger-row">
+      <div class="code">{{ c.code }}</div>
+      <div>{{ c.connector_type }} · {{ c.current_type }}{% if vehicle and c.connector_type != vehicle.connector_type %}<div class="incompatible">{{ icon('ban', 14) }}Not compatible with your vehicle</div>{% endif %}</div>
+      <div>{{ c.power_kw|num(0) }} kW</div>
+      <div class="price">SAR {{ '%.2f'|format(c.price_per_kwh) }}/kWh</div>
+      <div>{{ badge(c.status) }}</div>
+      <div class="go">
+        {% if not vehicle or c.connector_type == vehicle.connector_type %}
+          <a class="btn small {{ 'green' if c.status == 'Available' else 'outline' }}" href="{{ url_for('driver.reserve', charger_id=c.id) }}" aria-label="Reserve charger {{ c.code }} at {{ st.name }}">Reserve</a>
+        {% else %}<button class="btn small" disabled aria-label="Charger {{ c.code }} is not compatible with your vehicle">Reserve</button>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+{% else %}
+  <div class="card empty">No chargers match these filters. Try another connector, a higher price limit, or untick "Available now only".</div>
+{% endfor %}
+</div>
+{% endblock %}

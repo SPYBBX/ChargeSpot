@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% from "macros.html" import csrf %}
+{% block title %}New station{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>New charging station</h1><p>Register a station, then add its charger ports.</p></div></div>
+<form class="card" method="post" style="max-width:760px" novalidate>{{ csrf() }}
+  {% include "admin/_station_fields.html" %}
+  <button class="btn" type="submit">Create station</button> <a class="btn outline" href="{{ url_for('admin.stations') }}">Cancel</a>
+</form>
+{% endblock %}

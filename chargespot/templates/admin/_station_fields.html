@@ -1,0 +1,12 @@
+<div class="field"><label for="name">Station name</label><input id="name" name="name" type="text" maxlength="100" value="{{ form.get('name') or (st.name if st else '') }}" required{{ invalid('name') }}>{{ field_error('name') }}</div>
+<div class="form-row">
+  <div class="field"><label for="district">District</label>
+    <select id="district" name="district">{% set cur = form.get('district') or (st.district if st else '') %}
+      {% for d in districts %}<option {{ 'selected' if d == cur }}>{{ d }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="address">Address</label><input id="address" name="address" type="text" value="{{ form.get('address') or (st.address if st else '') }}" required{{ invalid('address') }}>{{ field_error('address') }}</div>
+</div>
+<div class="form-row">
+  <div class="field"><label for="latitude">Latitude</label><input id="latitude" name="latitude" type="number" step="0.0001" value="{{ form.get('latitude') or (st.latitude if st else '') }}"{{ invalid('latitude') }}>{{ field_error('latitude') }}</div>
+  <div class="field"><label for="longitude">Longitude</label><input id="longitude" name="longitude" type="number" step="0.0001" value="{{ form.get('longitude') or (st.longitude if st else '') }}"{{ invalid('longitude') }}>{{ field_error('longitude') }}</div>
+</div>
+<p class="hint">Leave latitude/longitude empty to use the district's coordinates from the (simulated) geolocation service.</p>

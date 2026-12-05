@@ -1,0 +1,46 @@
+{% from "icons.html" import icon, status_icon %}
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{# Status badge: icon + text (never colour alone) #}
+{% macro badge(value, label=None) -%}
+<span class="badge {{ value|slug }}">{{ status_icon(value) }}{{ label or value }}</span>
+{%- endmacro %}
+
+{% macro charger_badges(c) -%}
+{{ badge(c.status) }}{% if c.flagged %} <span class="badge flagged" title="{{ c.flag_reason }}">{{ status_icon('Flagged') }}Flagged</span>{% endif %}
+{%- endmacro %}
+
+{% macro pagination(p, endpoint) -%}
+{% if p.pages > 1 %}
+<nav class="pagination" aria-label="Pagination">
+  <span class="total">{{ p.total }} records · page {{ p.page }} of {{ p.pages }}</span>
+  {% if p.page > 1 %}<a href="{{ url_for(endpoint, page=p.page-1, **kwargs) }}" aria-label="Previous page">Prev</a>{% endif %}
+  {% for n in range(1, p.pages + 1) %}
+    {% if n == p.page %}<span class="page current" aria-current="page">{{ n }}</span>
+    {% elif n <= 2 or n > p.pages - 2 or (n - p.page)|abs <= 1 %}<a href="{{ url_for(endpoint, page=n, **kwargs) }}">{{ n }}</a>
+    {% elif n == 3 or n == p.pages - 2 %}<span aria-hidden="true">…</span>{% endif %}
+  {% endfor %}
+  {% if p.page < p.pages %}<a href="{{ url_for(endpoint, page=p.page+1, **kwargs) }}" aria-label="Next page">Next</a>{% endif %}
+</nav>
+{% endif %}
+{%- endmacro %}
+
+{# Single-series vertical bar chart. rows: list of {label, value}. #}
+{% macro bar_chart(rows, unit='', color='var(--series-1)', height=220, fmt='%.0f', title='Bar chart', w=640) -%}
+{% set pad_l = 44 %}{% set pad_b = 28 %}{% set pad_t = 18 %}
+{% set maxv = ((rows|map(attribute='value')|max) if rows else 0)|nice_max %}
+{% set plot_h = height - pad_b - pad_t %}{% set n = rows|length %}{% set slot = (w - pad_l - 8) / (n if n else 1) %}
+<svg class="chart" viewBox="0 0 {{ w }} {{ height }}" role="img" aria-label="{{ title }}">
+  {% for i in range(5) %}{% set y = pad_t + plot_h - plot_h * i / 4 %}
+    <line class="grid-line" x1="{{ pad_l }}" x2="{{ w - 8 }}" y1="{{ y }}" y2="{{ y }}"/>
+    <text class="axis-label" x="{{ pad_l - 6 }}" y="{{ y + 4 }}" text-anchor="end">{{ fmt|format(maxv * i / 4) }}</text>
+  {% endfor %}
+  {% for r in rows %}{% set bh = plot_h * r.value / maxv %}{% set bw = [slot * 0.62, 46]|min %}
+    {% set x = pad_l + slot * loop.index0 + (slot - bw) / 2 %}
+    <rect class="bar" x="{{ x }}" y="{{ pad_t + plot_h - bh }}" width="{{ bw }}" height="{{ [bh, 0.5]|max }}" rx="4" fill="{{ color }}"
+          data-tip="{{ r.label }}: {{ unit }}{{ '%.2f'|format(r.value) }}"><title>{{ r.label }}: {{ unit }}{{ '%.2f'|format(r.value) }}</title></rect>
+    <text class="axis-label" x="{{ x + bw / 2 }}" y="{{ height - 9 }}" text-anchor="middle">{{ r.label }}</text>
+    {% if loop.last %}<text class="value-label" x="{{ x + bw / 2 }}" y="{{ pad_t + plot_h - bh - 5 }}" text-anchor="middle">{{ fmt|format(r.value) }}</text>{% endif %}
+  {% endfor %}
+</svg>
+{%- endmacro %}

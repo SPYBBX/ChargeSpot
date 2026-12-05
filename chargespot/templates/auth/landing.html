@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block title %}Welcome{% endblock %}
+{% block content %}
+<section class="hero mb">
+  <div>
+    <h1>Find, reserve and pay for EV charging in Riyadh</h1>
+    <p>ChargeSpot shows live charger availability across the city, holds a compatible charger for the time you choose,
+       and charges you only for the energy you actually use.</p>
+    <div class="actions" style="margin-top:var(--sp-4)">
+      <a class="btn green" href="{{ url_for('auth.login') }}">{{ icon('log-in', 18) }}Driver login</a>
+      <a class="btn outline" href="{{ url_for('auth.register') }}">{{ icon('user', 18) }}Create a driver account</a>
+      <a class="btn outline" href="{{ url_for('auth.admin_login') }}">{{ icon('shield', 18) }}Administrator login</a>
+    </div>
+  </div>
+  <div class="facts" aria-label="Network facts">
+    <div class="fact">{{ icon('station', 22) }}6 stations across Riyadh districts</div>
+    <div class="fact">{{ icon('plug', 22) }}Type 2, CCS2, CHAdeMO and GB/T connectors</div>
+    <div class="fact">{{ icon('credit-card', 22) }}Transparent price per kWh, shown before you book</div>
+  </div>
+</section>
+<div class="grid cols-3">
+  <div class="card feature"><h3>{{ icon('search', 20) }}Search &amp; filter</h3><p class="muted">By distance from your district, connector type, price per kWh and live availability.</p></div>
+  <div class="card feature"><h3>{{ icon('calendar', 20) }}Reserve a time window</h3><p class="muted">Hold a compatible charger for 30–240 minutes. Check in from 15 minutes before to 15 minutes after the start.</p></div>
+  <div class="card feature"><h3>{{ icon('battery-charging', 20) }}Pay per kWh</h3><p class="muted">Cost = energy delivered × price per kWh, charged to your saved card with instant confirmation.</p></div>
+</div>
+{% endblock %}

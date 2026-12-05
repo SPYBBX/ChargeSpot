@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% from "macros.html" import csrf, charger_badges, pagination %}
+{% block title %}Flagged chargers{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Flagged &amp; out-of-service chargers</h1><p>These chargers are hidden from driver search and cannot be reserved.</p></div></div>
+<div class="card mb"><div class="table-wrap"><table>
+  <thead><tr><th>Charger</th><th>Station</th><th>Connector</th><th>Status</th><th>Reason</th><th>Since</th><th></th></tr></thead><tbody>
+  {% for c in chargers %}<tr><td><strong>{{ c.code }}</strong></td><td>{{ c.station_name }}</td><td>{{ c.connector_type }} {{ c.current_type }}</td><td>{{ charger_badges(c) }}</td>
+    <td>{{ c.flag_reason or '—' }}</td><td><small>{{ c.updated_at|dt }}</small></td>
+    <td class="num"><div class="actions">
+      {% if c.flagged %}<form class="inline" method="post" action="{{ url_for('admin.charger_flag', charger_id=c.id) }}">{{ csrf() }}<input type="hidden" name="action" value="unflag"><input type="hidden" name="next" value="{{ url_for('admin.flagged') }}"><button class="btn small green" aria-label="Unflag charger {{ c.code }}">Unflag</button></form>{% endif %}
+      {% if c.status == 'Out of Service' %}<form class="inline" method="post" action="{{ url_for('admin.charger_status', charger_id=c.id) }}">{{ csrf() }}<input type="hidden" name="status" value="Available"><input type="hidden" name="next" value="{{ url_for('admin.flagged') }}"><button class="btn small outline" aria-label="Set charger {{ c.code }} Available">Set Available</button></form>{% endif %}
+      <a class="btn small outline" href="{{ url_for('admin.charger_edit', charger_id=c.id) }}" aria-label="Edit charger {{ c.code }}">Edit</a></div></td></tr>
+  {% else %}<tr><td colspan="7" class="empty">All chargers are in service.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="card"><div class="card-head"><h2>Station &amp; charger history</h2><a href="{{ url_for('admin.audit') }}">Full audit log</a></div>
+  {% with rows = audit['items'] %}{% include "admin/_audit_table.html" %}{% endwith %}
+  {{ pagination(audit, 'admin.flagged') }}</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block title %}Stations{% endblock %}
+{% from "macros.html" import badge %}
+{% block content %}
+<div class="page-head"><div><h1>Charging stations</h1><p>{{ stations|selectattr('is_active')|list|length }} active stations across Riyadh.</p></div>
+  <a class="btn" href="{{ url_for('admin.station_new') }}">{{ icon('plus', 18) }}New station</a></div>
+<div class="card"><div class="table-wrap"><table>
+  <thead><tr><th>Station</th><th>District</th><th>Address</th><th class="num">Chargers</th><th class="num">Available</th><th class="num">Issues</th><th>State</th><th></th></tr></thead>
+  <tbody>{% for s in stations %}
+    <tr class="{{ '' if s.is_active else 'archived' }}"><td><strong>{{ s.name }}</strong></td><td>{{ s.district }}</td><td><small>{{ s.address }}</small></td>
+      <td class="num">{{ s.charger_count }}</td><td class="num">{{ s.available_count }}</td>
+      <td class="num">{% if s.problem_count %}{{ badge('Flagged', s.problem_count ~ ' issue' ~ ('s' if s.problem_count > 1 else '')) }}{% else %}0{% endif %}</td>
+      <td>{{ badge('Active') if s.is_active else badge('Archived') }}</td>
+      <td class="num"><a class="btn small outline" href="{{ url_for('admin.station_detail', station_id=s.id) }}" aria-label="Manage {{ s.name }}">Manage</a></td></tr>
+  {% else %}<tr><td colspan="8" class="empty">No stations yet.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}
