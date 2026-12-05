@@ -15,7 +15,7 @@ Stack: Python 3 · Flask 3 · SQLite (standard-library `sqlite3`) · Jinja templ
 Leaflet 1.9 maps. Everything the app needs is bundled – fonts (Fira Sans / Fira Code, SIL OFL), icons (Lucide, ISC),
 Leaflet + MarkerCluster (BSD-2 / MIT), and an **offline world map** (country borders from Natural Earth via
 world-atlas, ISC; major cities from GeoNames, CC BY 4.0). With internet the map shows street tiles
-(© OpenStreetMap contributors, © CARTO) or satellite imagery (Esri); without internet it falls back to the
+(© OpenStreetMap contributors) or satellite imagery (Esri); without internet it falls back to the
 built-in offline world map.
 
 ## Install on Windows (setup .exe)

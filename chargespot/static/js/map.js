@@ -154,14 +154,13 @@
   fetch(STATIC + "data/cities.json").then(function (r) { return r.json(); }).then(function (d) { cities = d; drawCities(); }).catch(function () {});
 
   var OSM = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
-  var streets = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-    subdomains: "abcd", maxZoom: 19, attribution: OSM + ' &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
-  });
+  var streets = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: OSM });
   var satellite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
     maxZoom: 19, attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics"
   });
   var offlineOnly = L.layerGroup();
   var baseLayers = { "Street map": streets, "Satellite": satellite, "Offline map": offlineOnly };
+  window.ChargeSpotLayers = baseLayers;
   streets.addTo(map);
   L.control.layers(baseLayers, null, { position: "topright" }).addTo(map);
   L.control.scale({ position: "bottomright", imperial: false }).addTo(map);
@@ -440,7 +439,7 @@
       else toast("Showing " + fix6(c[0]) + ", " + fix6(c[1]));
       return;
     }
-    fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=" + encodeURIComponent(q), { headers: { "Accept": "application/json" } })
+    fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=en&q=" + encodeURIComponent(q), { headers: { "Accept": "application/json" } })
       .then(function (r) { return r.json(); })
       .then(function (res) {
         if (!res.length) { toast("No place found for “" + q + "”."); return; }
@@ -493,7 +492,7 @@
     });
   }
   function reverseGeocode(ll) {
-    fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&lat=" + ll.lat + "&lon=" + ll.lng, { headers: { "Accept": "application/json" } })
+    fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=en&lat=" + ll.lat + "&lon=" + ll.lng, { headers: { "Accept": "application/json" } })
       .then(function (r) { return r.json(); })
       .then(function (res) {
         if (!res || !res.address || !draft) return;

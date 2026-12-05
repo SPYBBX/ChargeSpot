@@ -46,6 +46,26 @@ def main():
         if args.offline:
             ctx.route("**/*", lambda r: r.continue_() if r.request.url.startswith("http://127.0.0.1") else r.abort())
 
+        if os.environ.get("CHARGESPOT_TILE_PROBE"):
+            # one picture per tile service, to check they answer without an API key
+            pr = ctx.new_page()
+            pr.goto(args.driver + "/map")
+            settle(pr, 1500)
+            probes = {
+                "osm": None, "esri-imagery": None,
+                "esri-streets": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+            }
+            for name, url in probes.items():
+                js = ("() => { const m = window.ChargeSpotMap, L = window.L; m.eachLayer(l => { if (l instanceof L.TileLayer) m.removeLayer(l); });"
+                      + (f"L.tileLayer('{url}').addTo(m);" if url else
+                         f"window.ChargeSpotLayers['{'Street map' if name == 'osm' else 'Satellite'}'].addTo(m);")
+                      + "m.setView([24.7110, 46.6745], 15, {animate: false}); }")
+                pr.evaluate(js)
+                settle(pr, 4000)
+                pr.screenshot(path=os.path.join(args.out, f"probe-{name}.png"))
+                print("saved probe", name)
+            pr.close()
+
         # ---------------- driver app (guest): the world map
         d = ctx.new_page()
         d.goto(args.driver + "/")
