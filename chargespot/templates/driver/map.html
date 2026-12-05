@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block title %}Charging map{% endblock %}
+{% block body_class %}map-page{% endblock %}
+{% block head %}{% include "map/_head.html" %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block content %}
+<div class="map-app" data-role="driver"
+     data-points-url="{{ url_for('api.map_points') }}"
+     data-station-url="{{ url_for('driver.station', station_id=0) }}"
+     data-login-url="{{ url_for('auth.login') }}"
+     data-signed-in="{{ '1' if current_user and current_user.role == 'driver' else '0' }}"
+     data-connector="{{ vehicle.connector_type if vehicle else '' }}"
+     data-focus="{{ focus or '' }}">
+  <aside class="map-side" aria-label="Charging points">
+    <div class="side-head">
+      <h1>{{ icon('map', 22) }}Charging map</h1>
+      <p class="muted small">Pick a charging point, then press <strong>Navigate</strong> to get directions to its exact location in Google Maps.</p>
+      {% include "map/_filters.html" %}
+    </div>
+    <section id="detail" class="point-detail" hidden aria-live="polite" aria-label="Selected charging point"></section>
+    <div class="list-head"><h2 id="list-title">Points in view</h2><span class="muted small" id="list-count"></span></div>
+    <ul id="point-list" class="point-list" aria-labelledby="list-title"></ul>
+    <p class="map-note small muted" id="updated"></p>
+  </aside>
+  {% include "map/_canvas.html" %}
+</div>
+{% endblock %}
+{% block scripts %}{% include "map/_scripts.html" %}{% endblock %}

@@ -29,6 +29,26 @@ STATIONS = [
         ("RW-03", "CHAdeMO", "DC", 50, 1.08), ("RW-04", "Type 2", "AC", 22, 0.78)]),
 ]
 
+# Demo network outside Riyadh (demo mode only; placed on the world map in v1.1, no booking history).
+WORLD_STATIONS = [
+    ("Jeddah Central Chargers", "Jeddah", "City centre, Jeddah", 21.5433, 39.1728, [
+        ("JC-01", "CCS2", "DC", 150, 1.30), ("JC-02", "CCS2", "DC", 150, 1.30), ("JC-03", "Type 2", "AC", 22, 0.80)]),
+    ("Dammam Waterfront Charging", "Dammam", "King Saud St, Dammam", 26.4207, 50.0888, [
+        ("DW-01", "CCS2", "DC", 120, 1.20), ("DW-02", "CHAdeMO", "DC", 50, 1.05)]),
+    ("Al Khobar Mall Chargers", "Al Khobar", "Prince Turki St, Al Khobar", 26.2794, 50.2083, [
+        ("KM-01", "Type 2", "AC", 22, 0.75), ("KM-02", "Type 2", "AC", 22, 0.75), ("KM-03", "Type 2", "AC", 11, 0.65)]),
+    ("Taif Highway Fast Charge", "Taif", "Taif city entrance, Taif", 21.2703, 40.4158, [
+        ("TH-01", "CCS2", "DC", 180, 1.40), ("TH-02", "GB/T", "DC", 120, 1.15)]),
+    ("Abha Park Charging Point", "Abha", "Central Abha, Asir", 18.2164, 42.5053, [
+        ("AP-01", "Type 2", "AC", 22, 0.70), ("AP-02", "Type 2", "AC", 7.4, 0.60)]),
+    ("Buraydah Rest Stop Chargers", "Buraydah", "Qassim Rd, Buraydah", 26.3260, 43.9750, [
+        ("BR-01", "CCS2", "DC", 90, 1.10), ("BR-02", "Type 2", "AC", 22, 0.72)]),
+    ("Tabuk North Charging Point", "Tabuk", "King Faisal Rd, Tabuk", 28.3838, 36.5550, [
+        ("TN-01", "CCS2", "DC", 60, 0.98)]),
+    ("Hail City Chargers", "Hail", "Central Hail", 27.5219, 41.6907, [
+        ("HC-01", "Type 2", "AC", 22, 0.70), ("HC-02", "CCS2", "DC", 60, 1.00)]),
+]
+
 OUT_OF_SERVICE = {"MR-03"}
 FLAGGED = {"RW-04": "Connector latch broken – technician visit scheduled"}
 
@@ -107,6 +127,19 @@ def seed(conn, mode="demo", now=None):
                          "VALUES ('yousef@chargespot.sa', ?, 'driver', 'Yousef Al-Anazi', '+966 57 404 0404', 0, ?)",
                          (generate_password_hash("Driver@123"), to_str(start_day)))
             _seed_history(conn, now, rnd, chargers, drivers + extra, admin_id)
+            placed = now - timedelta(days=2)
+            for name, district, address, lat, lng, chs in WORLD_STATIONS:
+                sid = conn.execute(
+                    "INSERT INTO stations (name, district, address, latitude, longitude, is_active, created_at) "
+                    "VALUES (?, ?, ?, ?, ?, 1, ?)", (name, district, address, lat, lng, to_str(placed))).lastrowid
+                conn.execute("INSERT INTO audit_log (actor_id, source, entity_type, entity_id, action, new_value, created_at)"
+                             " VALUES (?, 'admin', 'station', ?, 'create', ?, ?)",
+                             (admin_id, sid, f"{name} @ {lat:.6f},{lng:.6f}", to_str(placed)))
+                for code, conn_type, current, kw, price in chs:
+                    conn.execute(
+                        "INSERT INTO chargers (station_id, code, connector_type, current_type, power_kw, price_per_kwh,"
+                        " status, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'Available', ?)",
+                        (sid, code, conn_type, current, kw, price, to_str(placed)))
         conn.execute("COMMIT")
     except Exception:
         conn.execute("ROLLBACK")

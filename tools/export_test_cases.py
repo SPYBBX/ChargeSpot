@@ -19,6 +19,7 @@ OUT = os.path.join(ROOT, "docs", "test-cases.json")
 
 ACC, UC1, UC2, UC3 = "Accounts & Security (S1, S2, S21, S25)", "UC-01 Reserve Charging Slot", \
     "UC-02 Check In and Start Charging", "UC-03 Manage Station and Chargers"
+MAP = "World Map & Navigation (S4, S9)"
 SRCH, PROF, IOT, REP = "Search & Filter (S9)", "Profile & Payment Method (S3, S15)", "IoT Status Feed (S8)", \
     "Admin Dashboard, Reports & Backup (S18–S24, S28)"
 
@@ -200,6 +201,45 @@ CASES = {
     "test_TC65_demo_seed_history_consistent": (REP, "Demo seed creates consistent 3-week history",
         "Create app with demo seed at fixed clock",
         ">200 reservations over ~3 weeks, dashboard revenue equals SQL sum, all costs = energy × price, no double-booked charger"),
+    "test_TC66_map_api_lists_points_with_exact_coordinates": (MAP, "Map shows every charging point at its exact coordinates",
+        "Anonymous GET /api/map/points",
+        "6 points; Olaya Towers at 24.711000,46.674500, type AC+DC, 4 of 4 free; no admin-only fields"),
+    "test_TC67_map_page_for_guests_and_drivers": (MAP, "World map page opens for guests and drivers",
+        "GET /map as a guest, then as the logged-in driver",
+        "HTTP 200 with a labelled map region and the list of points; signed-in driver's connector (CCS2) is known to the map"),
+    "test_TC68_admin_places_ac_point_by_clicking_map": (MAP, "Admin places an AC charging point by clicking the map",
+        "POST /admin/api/points at 21.5433, 39.1728 'Jeddah Central Chargers', 2 × AC Type 2 22 kW 0.85 SAR",
+        "HTTP 201; station at the exact coordinates with chargers JCC-01, JCC-02 (AC, Available); audit 'create'; point visible to drivers"),
+    "test_TC69_admin_places_ac_and_dc_point": (MAP, "Admin places a point with both AC and DC chargers",
+        "POST /admin/api/points with 2 × AC Type 2 and 3 × DC CHAdeMO 50 kW",
+        "HTTP 201; point type AC+DC with 5 chargers of the right current and connector"),
+    "test_TC70_invalid_point_rejected": (MAP, "Invalid charging point is rejected",
+        "Latitude 95; longitude 200; empty name; no chargers; AC with CCS2; AC 350 kW",
+        "HTTP 400 with the message and the field for each case; no station created"),
+    "test_TC71_only_admin_can_change_points": (MAP, "Only the administrator can place, move or remove points",
+        "Guest and driver call the place, move and remove endpoints",
+        "Guest redirected to admin login (302), driver gets 403; nothing changes"),
+    "test_TC72_admin_moves_point": (MAP, "Admin drags a point to a new position",
+        "POST /admin/api/points/{id}/move 24.770123, 46.598765; then latitude -91",
+        "Coordinates saved exactly, audit records latitude and longitude changes; invalid latitude rejected (400)"),
+    "test_TC73_admin_removes_point": (MAP, "Admin removes a point from the map",
+        "Remove a new point; remove Olaya Towers after a reservation exists",
+        "New point deleted; point with booking history archived; both disappear from the drivers' map"),
+    "test_TC74_navigate_opens_google_maps_at_exact_coordinates": (MAP, "Navigate opens Google Maps at the exact coordinates",
+        "Read KAFD Fast Charge from the map API and open its station page",
+        "Link https://www.google.com/maps/dir/?api=1&destination=24.762500,46.640500 and coordinates shown on the page"),
+    "test_TC75_desktop_opens_only_google_maps_links": (MAP, "Desktop app opens only Google Maps links in the browser",
+        "POST /api/desktop/open with a Google Maps link, then other links; same call in the web version",
+        "Google Maps link opened (200); other links 400; web version 404"),
+    "test_TC76_driver_app_and_admin_app_are_separate": (MAP, "Driver app and admin app are separate apps",
+        "Start the app in driver mode and in admin mode",
+        "Driver app opens on /map, admin pages 404; admin app opens on /admin/map, driver pages 404; own login cookie"),
+    "test_TC77_point_changes_need_csrf_token": (MAP, "Map changes are protected by a CSRF token",
+        "CSRF on: place a point with no token, a forged token, then the real token",
+        "400, 400, then 201 Created"),
+    "test_TC78_point_status_follows_chargers": (MAP, "Pin status follows the charger statuses",
+        "Set all Al Murabba chargers to Occupied, then Out of Service",
+        "Point shown as 'busy' (0 free), then 'offline'"),
 }
 
 

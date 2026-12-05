@@ -1,10 +1,11 @@
 """Administrator pages (presentation layer). All routes require the admin role."""
-from flask import Blueprint, Response, abort, flash, redirect, render_template, request, send_file, url_for
+from flask import (Blueprint, Response, abort, flash, jsonify, redirect, render_template, request, send_file,
+                   url_for)
 
 from ..db import now as clock_now, paginate, query_all, query_one
 from ..integrations import geolocation
-from ..services import (auth_service, backup_service, iot_service, reporting_service, session_service,
-                        station_service)
+from ..services import (auth_service, backup_service, iot_service, map_service, reporting_service,
+                        session_service, station_service)
 from ..services.auth_service import admin_required
 from . import fail
 from ..validation import CHARGER_STATUSES, CONNECTOR_TYPES, CURRENT_TYPES, ServiceError
@@ -32,6 +33,61 @@ def _page():
 @admin_required
 def dashboard():
     return render_template("admin/dashboard.html", d=reporting_service.dashboard(), now=clock_now())
+
+
+# ------------------------------------------------------------------ world map (S4): place / move / remove points
+@bp.route("/map")
+@admin_required
+def world_map():
+    return render_template("admin/map.html", focus=request.args.get("focus", type=int),
+                           ac_connectors=map_service.AC_CONNECTORS, dc_connectors=map_service.DC_CONNECTORS,
+                           limits=map_service.POWER_LIMITS)
+
+
+def _json_error(e):
+    return jsonify({"error": e.message, "field": e.field}), e.code
+
+
+@bp.get("/api/points")
+@admin_required
+def api_points():
+    pts = map_service.points(admin=True)
+    return jsonify({"count": len(pts), "points": pts})
+
+
+@bp.post("/api/points")
+@admin_required
+def api_place_point():
+    try:
+        sid = map_service.place_point(request.get_json(silent=True) or request.form, _actor())
+    except ServiceError as e:
+        return _json_error(e)
+    point = next(p for p in map_service.points(admin=True) if p["id"] == sid)
+    return jsonify({"point": point, "message": f"Charging point “{point['name']}” placed."}), 201
+
+
+@bp.post("/api/points/<int:station_id>/move")
+@admin_required
+def api_move_point(station_id):
+    data = request.get_json(silent=True) or request.form
+    try:
+        pos = map_service.move_point(station_id, data.get("latitude"), data.get("longitude"), _actor())
+    except ServiceError as e:
+        return _json_error(e)
+    return jsonify({"id": station_id, **pos, "coords": map_service.coords_text(pos["latitude"], pos["longitude"]),
+                    "message": "Point moved."})
+
+
+@bp.post("/api/points/<int:station_id>/delete")
+@admin_required
+def api_remove_point(station_id):
+    try:
+        result = station_service.delete_station(station_id, _actor())
+    except ServiceError as e:
+        return _json_error(e)
+    return jsonify({"id": station_id, "result": result,
+                    "message": "Point removed." if result == "deleted" else
+                    "Point removed from the map. It has booking history, so its records are kept for reports."})
 
 
 # ------------------------------------------------------------------ stations

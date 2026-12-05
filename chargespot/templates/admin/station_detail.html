@@ -4,7 +4,7 @@
 {% block title %}{{ st.name }}{% endblock %}
 {% block content %}
 <div class="page-head"><div><h1>{{ st.name }} {% if not st.is_active %}{{ badge('Archived') }}{% endif %}</h1><p>{{ st.address }} · {{ st.district }} · {{ '%.4f'|format(st.latitude) }}, {{ '%.4f'|format(st.longitude) }}</p></div>
-  {% if st.is_active %}<form method="post" action="{{ url_for('admin.station_delete', station_id=st.id) }}" data-confirm="Delete this station? Stations with history are archived instead.">{{ csrf() }}<button class="btn danger">{{ icon('trash', 18) }}Delete station</button></form>{% endif %}</div>
+  {% if st.is_active %}<div class="actions"><a class="btn outline" href="{{ url_for('admin.world_map', focus=st.id) }}">{{ icon('map', 18) }}Show on map</a><form method="post" action="{{ url_for('admin.station_delete', station_id=st.id) }}" data-confirm="Delete this station? Stations with history are archived instead.">{{ csrf() }}<button class="btn danger">{{ icon('trash', 18) }}Delete station</button></form></div>{% endif %}</div>
 <div class="card mb">
   <div class="card-head"><h2>Charger ports ({{ chargers|length }})</h2></div>
   <div class="table-wrap"><table><thead><tr><th>Code</th><th>Connector</th><th>Current</th><th class="num">Power</th><th class="num">Price/kWh</th><th>Status</th><th>Last update</th><th></th></tr></thead><tbody>

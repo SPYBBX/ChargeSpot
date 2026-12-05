@@ -1,16 +1,37 @@
 # ChargeSpot – Electric Vehicle Charging Station Management System
 
-ChargeSpot is a web application for finding, reserving and paying for electric-vehicle charging in Riyadh,
-plus an administration console for the station operator. It was built as the first release of the
-**CS 1350 Software Engineering 1** team project.
+ChargeSpot puts electric-vehicle charging points on a **world map**. It comes as two Windows apps, installed
+together by one setup file (`ChargeSpot-Setup.exe`), that share one database:
 
-* **Drivers** search for compatible chargers by distance, connector, price and availability, reserve a time
-  window, check in, charge, and pay per kWh with a saved card.
-* **Administrators** manage stations and chargers, watch live status (including an IoT sensor feed), handle
-  flagged chargers, manage user accounts and analyse utilization, trends and revenue reports.
+| App | Who | What it does |
+|-----|-----|--------------|
+| **ChargeSpot** | drivers | World map of every charging point (AC, DC or AC + DC) with live availability. Click a point and press **Navigate with Google Maps** – Google Maps opens with directions to the point's exact coordinates. Signed-in drivers can also reserve a charger, check in, charge and pay per kWh. |
+| **ChargeSpot Admin** | administrators | **Click anywhere on the world map to place a new charging point** – choose AC, DC or AC + DC, how many chargers, connector, power and price. Drag a pin to move it, edit its chargers or remove it. Plus the dashboard, flagged chargers, analytics, reports, users, audit history, IoT feed and backup. |
 
-Stack: Python 3 · Flask 3 · SQLite (standard-library `sqlite3`) · Jinja templates · plain CSS / vanilla JS.
-No CDN or network assets are used – fonts (Fira Sans / Fira Code, SIL OFL) and icons (Lucide paths, ISC) are bundled.
+A point the administrator places appears on the drivers' map within seconds. It was built as the first release
+of the **CS 1350 Software Engineering 1** team project.
+
+Stack: Python 3 · Flask 3 · SQLite (standard-library `sqlite3`) · Jinja templates · plain CSS / vanilla JS ·
+Leaflet 1.9 maps. Everything the app needs is bundled – fonts (Fira Sans / Fira Code, SIL OFL), icons (Lucide, ISC),
+Leaflet + MarkerCluster (BSD-2 / MIT), and an **offline world map** (country borders from Natural Earth via
+world-atlas, ISC; major cities from GeoNames, CC BY 4.0). With internet the map shows street tiles
+(© OpenStreetMap contributors, © CARTO) or satellite imagery (Esri); without internet it falls back to the
+built-in offline world map.
+
+## Install on Windows (setup .exe)
+
+1. Download **`ChargeSpot-Setup.exe`** from the repository's **Releases** page.
+2. Run it. Windows may say *"Windows protected your PC"* because the file is not code-signed – click
+   **More info → Run anyway**.
+3. Choose **Both apps** (or only the driver app / only the admin app) and finish the wizard.
+4. Start **ChargeSpot** (drivers) or **ChargeSpot Admin** (administrators) from the Start menu or the desktop.
+
+Each app opens in its own window (a Microsoft Edge app window – Edge is part of Windows 10/11). Closing the
+window stops the app. The shared database lives in `%LOCALAPPDATA%\ChargeSpot` and is kept when you uninstall.
+
+**Try it:** open ChargeSpot Admin (admin@chargespot.sa / Admin@123), click a spot on the map, fill in the name,
+pick AC or DC and press **Place charging point**. Then open ChargeSpot: the new point is on the map – click it
+and press **Navigate with Google Maps**.
 
 ---
 
@@ -39,7 +60,7 @@ python3 run.py
 ```
 
 Open **http://127.0.0.1:5000**. On the first run the database `instance/chargespot.db` is created from
-`chargespot/schema.sql` and filled with demo data (6 stations, 21 chargers, 9 drivers, ~3 weeks of history).
+`chargespot/schema.sql` and filled with demo data (14 charging points – 6 in Riyadh with ~3 weeks of booking history and 8 more across Saudi Arabia – 9 drivers).
 
 Useful options: `python run.py --port 8000`, `python run.py --reset` (re-create the demo database).
 
@@ -55,8 +76,18 @@ Useful options: `python run.py --port 8000`, `python run.py --reset` (re-create 
 
 Other demo drivers: khalid@, noura@, faisal@, reem@, omar@chargespot.sa (same password).
 
+### Run the two desktop apps from source
+
+```bash
+python launcher.py --mode driver     # ChargeSpot        -> http://127.0.0.1:5050/map
+python launcher.py --mode admin      # ChargeSpot Admin  -> http://127.0.0.1:5051/admin/map
+```
+
+Add `--no-window` to run only the local server. `python run.py` runs the combined web version (both roles) on port 5000.
+
 ### Suggested demo flow
 
+0. **Map:** in the admin app click the map to place a point; in the driver app click it → **Navigate with Google Maps**.
 1. Log in as the driver → **Find a Charger** → pick a CCS2 charger → **Reserve** with a start time 5–10 minutes from now.
 2. On the confirmation page click **Check in & start charging** (allowed from 15 min before to 15 min after the start).
 3. Enter a meter reading (e.g. 38.6 kWh) and **Stop charging & pay** → payment summary and notification.
@@ -207,39 +238,32 @@ Screenshots in `docs/screenshots/` were produced with `python tools/take_screens
 
 ### Download
 
-Every tagged release on GitHub has **`ChargeSpot-Setup.exe`** attached (repository page → *Releases*).
-Run it, choose whether to add a desktop shortcut, then start **ChargeSpot** from the Start menu.
-A console window shows the address (the browser opens automatically); close that window to stop ChargeSpot.
-The database and backups live in `%LOCALAPPDATA%\ChargeSpot` (kept on uninstall), not in Program Files.
+Each GitHub Release has **`ChargeSpot-Setup.exe`** attached (repository page → *Releases*). One setup file
+installs both apps (*ChargeSpot* and *ChargeSpot Admin*) with Start-menu and optional desktop shortcuts.
 
 ### Build it yourself on Windows
 
-Install Python 3.10+ and [Inno Setup 6](https://jrsoftware.org/isdl.php), then double-click / run:
-
-```bat
-build_installer.bat
-```
-
-It installs the dependencies and PyInstaller, runs the tests, builds the one-folder app with
-`packaging/chargespot.spec` (`dist\ChargeSpot\ChargeSpot.exe`) and compiles `packaging/installer.iss`
-into `dist\ChargeSpot-Setup.exe`. Without Inno Setup you still get the runnable `dist\ChargeSpot` folder.
+Install Python 3.10+ and [Inno Setup 6](https://jrsoftware.org/isdl.php), then run `build_installer.bat`.
+It installs the dependencies and PyInstaller, runs the tests, builds both apps with `packaging/chargespot.spec`
+(`dist\ChargeSpot\ChargeSpot.exe` and `dist\ChargeSpot\ChargeSpot Admin.exe`, sharing one `_internal` folder)
+and compiles `packaging/installer.iss` into `dist\ChargeSpot-Setup.exe`.
 
 ### Automatic build on GitHub
 
-`.github/workflows/build-installer.yml` runs on `windows-latest` whenever a release is published, a tag
-starting with `v` is pushed, or it is started by hand (*Actions → Build Windows installer → Run workflow*).
-It runs the tests, builds with PyInstaller, smoke-tests the executable, installs Inno Setup with Chocolatey,
-compiles the installer, uploads `ChargeSpot-Setup.exe` as a workflow artifact and, for releases and tags,
-attaches it to the GitHub Release.
+`.github/workflows/build-installer.yml` (*Actions → Build Windows installer → Run workflow*, or publishing a
+release) runs the tests on Windows, builds both apps, smoke-tests both executables, compiles the installer with
+Inno Setup, and publishes it on a GitHub Release. `.github/workflows/tests.yml` runs the pytest suite on every
+push (Windows, macOS, Linux); `.github/workflows/screenshots.yml` takes the documentation screenshots.
 
-To publish a release: *Releases → Draft a new release → Choose a tag → type `v1.0.0` → Create new tag → Publish release*.
-After a few minutes `ChargeSpot-Setup.exe` appears under the release's *Assets*.
+### How the desktop apps work
 
-`.github/workflows/tests.yml` runs the pytest suite on every push and pull request (Windows, macOS, Linux).
-
-The desktop launcher (`python launcher.py [--port 8080] [--no-browser]`) can also be used without
-building anything; it serves the app with the production server *waitress* on a free local port.
-Set `CHARGESPOT_DATA_DIR` to use another data folder.
+`launcher.py --mode driver|admin` starts the production server *waitress* on 127.0.0.1 (driver 5050, admin 5051,
+or a free port), creates and seeds the shared database on first run (a file lock stops the two apps from both
+seeding it), and opens an Edge/Chrome app window with its own profile. The server stops when that window
+closes (or, with the default-browser fallback, when the page stops sending heartbeats). Starting an app that
+is already running just opens another window. **Navigate with Google Maps** opens Google Maps in the user's
+default browser; the app only accepts `https://www.google.com/maps…` links for this. Set `CHARGESPOT_DATA_DIR`
+to use another data folder.
 
 ---
 
@@ -247,8 +271,10 @@ Set `CHARGESPOT_DATA_DIR` to use another data folder.
 
 * **Simulated payment gateway** – `integrations/payment_gateway.py` approves every card except numbers ending
   in `0000`; no real money moves. Only the last 4 digits and a simulated token are stored.
-* **Simulated maps / geolocation** – the driver chooses a Riyadh district as "my location"; distances are
-  straight-line (haversine), not road distance, and no map is drawn.
+* **Maps** – street and satellite tiles, place search and address look-up need an internet connection; offline
+  the app shows its built-in world map (borders and major cities). Directions are given by Google Maps.
+  The *Find a Charger* list page still uses Riyadh districts as "my location" (straight-line distance);
+  the map's *My location* button uses the device location.
 * **Simulated IoT** – status changes come from `iot_simulator.py`; there is no real charger hardware.
 * **Charger energy reading** – the meter reading is entered on the stop form (or computed from power × time).
 * **Reserved status** – a charger shows *Reserved* while it has any upcoming reservation, even if that

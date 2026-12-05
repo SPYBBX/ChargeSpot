@@ -99,21 +99,54 @@ def init_schema(conn):
         conn.executescript(fh.read())
 
 
+@contextmanager
+def _file_lock(path):
+    """Cross-process lock: the driver app and the admin app may start at the same moment
+    and must not both create and seed the shared database."""
+    fh = open(path, "a+b")
+    try:
+        if os.name == "nt":
+            import msvcrt
+            while True:
+                try:
+                    fh.seek(0)
+                    msvcrt.locking(fh.fileno(), msvcrt.LK_LOCK, 1)
+                    break
+                except OSError:
+                    continue
+        else:
+            import fcntl
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+        yield
+    finally:
+        try:
+            if os.name == "nt":
+                import msvcrt
+                fh.seek(0)
+                msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+        finally:
+            fh.close()
+
+
 def ensure_database(app):
     """Create the database from schema.sql (and seed it) if it does not exist yet."""
     path = app.config["DATABASE"]
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    is_new = not os.path.exists(path) or os.path.getsize(path) == 0
-    conn = connect(path)
-    try:
-        init_schema(conn)
-        if is_new and app.config.get("SEED"):
-            from .seed import seed
+    with _file_lock(path + ".lock"):
+        is_new = not os.path.exists(path) or os.path.getsize(path) == 0
+        conn = connect(path)
+        try:
+            init_schema(conn)
+            if is_new and app.config.get("SEED"):
+                from .seed import seed
 
-            with app.app_context():
-                seed(conn, mode=app.config["SEED"], now=now())
-    finally:
-        conn.close()
+                with app.app_context():
+                    seed(conn, mode=app.config["SEED"], now=now())
+        finally:
+            conn.close()
 
 
 def init_app(app):

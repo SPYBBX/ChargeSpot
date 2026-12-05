@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block title %}Network map{% endblock %}
+{% block body_class %}map-page{% endblock %}
+{% block head %}{% include "map/_head.html" %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block content %}
+<div class="map-app" data-role="admin"
+     data-points-url="{{ url_for('admin.api_points') }}"
+     data-place-url="{{ url_for('admin.api_place_point') }}"
+     data-move-url="{{ url_for('admin.api_move_point', station_id=0) }}"
+     data-delete-url="{{ url_for('admin.api_remove_point', station_id=0) }}"
+     data-station-url="{{ url_for('admin.station_detail', station_id=0) }}"
+     data-focus="{{ focus or '' }}">
+  <aside class="map-side" aria-label="Charging points">
+    <div class="side-head">
+      <h1>{{ icon('map', 22) }}Network map</h1>
+      <p class="hint-box">{{ icon('mouse-pointer', 18) }}<span><strong>Click anywhere on the map</strong> to place a new charging point there. Click a pin to move, edit or remove it.</span></p>
+      {% include "map/_filters.html" %}
+    </div>
+
+    <form id="place-form" class="place-form" hidden novalidate aria-labelledby="pf-title">
+      <div class="panel-head"><h2 id="pf-title" tabindex="-1">New charging point</h2>
+        <button type="button" class="icon-btn" data-cancel aria-label="Cancel new point">{{ icon('x', 20) }}</button></div>
+      <p class="small muted">Drag the <strong>NEW</strong> pin or type the coordinates to set the exact spot.</p>
+      <div class="form-row">
+        <div class="field"><label for="pf-lat">Latitude</label><input id="pf-lat" name="latitude" type="text" inputmode="decimal" required></div>
+        <div class="field"><label for="pf-lng">Longitude</label><input id="pf-lng" name="longitude" type="text" inputmode="decimal" required></div>
+      </div>
+      <div class="field"><label for="pf-name">Point name</label><input id="pf-name" name="name" type="text" maxlength="100" required placeholder="e.g. Corniche Fast Chargers"></div>
+      <div class="field"><label for="pf-district">Area / city</label><input id="pf-district" name="district" type="text" maxlength="80" required></div>
+      <div class="field"><label for="pf-address">Address</label><input id="pf-address" name="address" type="text" maxlength="200" required></div>
+      <fieldset class="field kind-field"><legend>Charger type</legend>
+        <div class="seg-group radio" role="radiogroup" aria-label="Charger type">
+          <label class="seg"><input type="radio" name="kind" value="AC" checked><span>AC</span></label>
+          <label class="seg"><input type="radio" name="kind" value="DC"><span>DC</span></label>
+          <label class="seg"><input type="radio" name="kind" value="AC+DC"><span>AC + DC</span></label>
+        </div>
+      </fieldset>
+      {% for cur, label, conns, dflt in [('AC', 'AC chargers – standard charging', ac_connectors, (2, 22, 0.85)), ('DC', 'DC chargers – fast charging', dc_connectors, (2, 150, 1.25))] %}
+      {% set p = cur|lower %}
+      <fieldset class="charger-group" data-group="{{ cur }}"{% if cur == 'DC' %} hidden{% endif %}>
+        <legend><span class="lg-tag">{{ cur }}</span>{{ label }}</legend>
+        <div class="form-row four">
+          <div class="field"><label for="pf-{{ p }}-count">Chargers</label><input id="pf-{{ p }}-count" name="{{ p }}_count" type="number" min="1" max="20" step="1" value="{{ dflt[0] }}"></div>
+          <div class="field"><label for="pf-{{ p }}-connector">Connector</label><select id="pf-{{ p }}-connector" name="{{ p }}_connector">{% for c in conns %}<option>{{ c }}</option>{% endfor %}</select></div>
+          <div class="field"><label for="pf-{{ p }}-power">Power (kW)</label><input id="pf-{{ p }}-power" name="{{ p }}_power" type="number" min="{{ limits[cur][0] }}" max="{{ limits[cur][1] }}" step="0.1" value="{{ dflt[1] }}"></div>
+          <div class="field"><label for="pf-{{ p }}-price">SAR/kWh</label><input id="pf-{{ p }}-price" name="{{ p }}_price" type="number" min="0.01" max="10" step="0.01" value="{{ dflt[2] }}"></div>
+        </div>
+      </fieldset>
+      {% endfor %}
+      <p class="form-error" id="pf-error" role="alert" hidden></p>
+      <div class="actions">
+        <button class="btn green" type="submit">{{ icon('plus', 18) }}Place charging point</button>
+        <button class="btn outline" type="button" data-cancel>Cancel</button>
+      </div>
+    </form>
+
+    <section id="detail" class="point-detail" hidden aria-live="polite" aria-label="Selected charging point"></section>
+    <div class="list-head"><h2 id="list-title">Points in view</h2><span class="muted small" id="list-count"></span></div>
+    <ul id="point-list" class="point-list" aria-labelledby="list-title"></ul>
+    <p class="map-note small muted" id="updated"></p>
+  </aside>
+  {% include "map/_canvas.html" %}
+</div>
+{% endblock %}
+{% block scripts %}{% include "map/_scripts.html" %}{% endblock %}

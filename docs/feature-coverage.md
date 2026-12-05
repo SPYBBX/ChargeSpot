@@ -34,3 +34,14 @@ Release 1. "Tests" lists the automated test cases (see `docs/test-cases.json` / 
 | S28 | Backup and recovery | Implemented (restore is an offline CLI step) | `services/backup_service.py`, `admin/backup.html`, `python run.py --restore FILE` | TC62, TC63 |
 
 **Summary:** 27 Implemented (S8, S9 and S15 rely on simulated external systems, as planned), 1 Partially implemented (S26), 0 Not implemented.
+
+## Version 1.1 – world map and the two desktop apps
+
+| Feature | Backlog | Where |
+|---------|---------|-------|
+| World map of all charging points (AC / DC / AC + DC pins, live availability, clustering, offline world map) | S9 | `templates/driver/map.html`, `static/js/map.js`, `GET /api/map/points` |
+| Navigate with Google Maps to the exact coordinates (6 decimals); copy coordinates | S9 | `services/map_service.py` (`google_maps_url`), `POST /api/desktop/open` |
+| Admin places a charging point by clicking the map (AC, DC or both; count, connector, power, price) | S4, S5, S6 | `templates/admin/map.html`, `POST /admin/api/points` |
+| Admin moves (drag) or removes a point; every change is in the audit history | S4, S17 | `POST /admin/api/points/<id>/move`, `/delete` |
+| Separate driver app and admin app sharing one database; one setup .exe | S25, S26 | `launcher.py`, `packaging/` |
+| Tests TC66–TC78 | – | `tests/test_map.py` |

@@ -19,7 +19,7 @@ set "ISCC="
 if exist "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" set "ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
 if exist "%ProgramFiles%\Inno Setup 6\ISCC.exe" set "ISCC=%ProgramFiles%\Inno Setup 6\ISCC.exe"
 if "%ISCC%"=="" (
-  echo Inno Setup 6 not found. The app is built in dist\ChargeSpot\ChargeSpot.exe
+  echo Inno Setup 6 not found. The apps are built in dist\ChargeSpot\ (ChargeSpot.exe and "ChargeSpot Admin.exe")
   echo Install Inno Setup 6 and run this script again to create dist\ChargeSpot-Setup.exe
   goto :end
 )

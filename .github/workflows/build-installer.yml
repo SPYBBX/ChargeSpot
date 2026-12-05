@@ -1,14 +1,19 @@
 name: Build Windows installer
 
+# One setup file (ChargeSpot-Setup.exe) that installs both desktop apps:
+#   ChargeSpot (driver app) and ChargeSpot Admin (admin app).
 on:
-  release:
-    types: [published]   # publishing a release (for example v1.0.0) builds and attaches ChargeSpot-Setup.exe
-  push:
-    tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version number for the setup file and the GitHub Release"
+        default: "1.1.0"
+        required: true
+  release:
+    types: [published]   # publishing a release in the GitHub UI also builds and attaches the installer
 
 permissions:
-  contents: write   # needed to attach the installer to a GitHub Release
+  contents: write        # create the GitHub Release and attach the installer
 
 jobs:
   windows-installer:
@@ -23,26 +28,39 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt pyinstaller
+          python -m pip install -r requirements.txt pyinstaller pytest
 
       - name: Run tests
         run: python -m pytest -q
 
-      - name: Build app with PyInstaller (one-folder)
+      - name: Build both apps with PyInstaller (one folder, shared libraries)
         run: python -m PyInstaller packaging/chargespot.spec --noconfirm --clean
 
-      - name: Smoke-test the built executable
+      - name: Smoke-test ChargeSpot.exe and ChargeSpot Admin.exe
         shell: pwsh
         run: |
           $env:CHARGESPOT_DATA_DIR = "$env:RUNNER_TEMP\chargespot-data"
-          $p = Start-Process -FilePath "dist\ChargeSpot\ChargeSpot.exe" -ArgumentList "--no-browser","--port","5077" -PassThru
-          $ok = $false
-          for ($i = 0; $i -lt 30; $i++) {
-            Start-Sleep -Seconds 2
-            try { $r = Invoke-WebRequest -Uri "http://127.0.0.1:5077/login" -UseBasicParsing; if ($r.StatusCode -eq 200) { $ok = $true; break } } catch {}
+          $drv = Start-Process -FilePath "dist\ChargeSpot\ChargeSpot.exe" -ArgumentList "--no-window","--port","5077" -PassThru
+          $adm = Start-Process -FilePath "dist\ChargeSpot\ChargeSpot Admin.exe" -ArgumentList "--no-window","--port","5078" -PassThru
+          function Wait-Ok($url) {
+            for ($i = 0; $i -lt 40; $i++) {
+              Start-Sleep -Seconds 2
+              try { $r = Invoke-WebRequest -Uri $url -UseBasicParsing; if ($r.StatusCode -eq 200) { return $r } } catch {}
+            }
+            throw "No answer from $url"
           }
-          Stop-Process -Id $p.Id -Force
-          if (-not $ok) { throw "Built executable did not serve the login page" }
+          $h1 = (Wait-Ok "http://127.0.0.1:5077/api/health").Content
+          $h2 = (Wait-Ok "http://127.0.0.1:5078/api/health").Content
+          Write-Host "driver: $h1   admin: $h2"
+          if ($h1 -notmatch '"mode":"driver"' -or $h2 -notmatch '"mode":"admin"') { throw "wrong app mode" }
+          $null = Wait-Ok "http://127.0.0.1:5077/map"
+          $null = Wait-Ok "http://127.0.0.1:5077/static/vendor/leaflet/leaflet.js"
+          $null = Wait-Ok "http://127.0.0.1:5078/admin/login"
+          $pts = (Wait-Ok "http://127.0.0.1:5077/api/map/points").Content | ConvertFrom-Json
+          Write-Host "map points: $($pts.count)"
+          if ($pts.count -lt 1) { throw "no map points" }
+          Stop-Process -Id $drv.Id -Force
+          Stop-Process -Id $adm.Id -Force
 
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
@@ -50,10 +68,12 @@ jobs:
       - name: Compile installer
         shell: pwsh
         run: |
-          $version = "1.0.0"
-          if ("${{ github.ref_type }}" -eq "tag") { $version = "${{ github.ref_name }}".TrimStart("v") }
+          $version = "${{ github.event.inputs.version }}"
+          if ("${{ github.event_name }}" -eq "release") { $version = "${{ github.event.release.tag_name }}".TrimStart("v") }
+          if (-not $version) { $version = "1.1.0" }
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$version" packaging\installer.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+          Get-Item dist\ChargeSpot-Setup.exe | Format-List Name, Length
 
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
@@ -62,9 +82,32 @@ jobs:
           path: dist/ChargeSpot-Setup.exe
           if-no-files-found: error
 
-      - name: Attach installer to GitHub Release
-        if: github.event_name == 'release' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+      - name: Publish GitHub Release with the installer
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.event.release.tag_name || format('v{0}', github.event.inputs.version) }}
+          name: ChargeSpot ${{ github.event.release.tag_name || format('v{0}', github.event.inputs.version) }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
           files: dist/ChargeSpot-Setup.exe
-          tag_name: ${{ github.event.release.tag_name || github.ref_name }}
+          body: |
+            **ChargeSpot-Setup.exe** installs two Windows apps that share one database:
+
+            * **ChargeSpot** – the driver app: a world map of charging points. Pick a point and press
+              *Navigate with Google Maps* to get directions to its exact coordinates. Signed-in drivers can also reserve and pay.
+            * **ChargeSpot Admin** – the admin app: click anywhere on the world map to place a new AC, DC or AC + DC
+              charging point; move, edit or remove points; dashboard, reports, users, audit, IoT feed and backup.
+
+            Demo accounts: driver `driver@chargespot.sa` / `Driver@123`, admin `admin@chargespot.sa` / `Admin@123`.
+            Windows may show "Windows protected your PC" because the installer is not code-signed: choose *More info* → *Run anyway*.
+
+      - name: Copy the installer to the ci-installer branch
+        shell: bash
+        run: |
+          mkdir out && cp dist/ChargeSpot-Setup.exe out/ && cd out
+          git init -q -b ci-installer
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ChargeSpot-Setup.exe
+          git commit -q -m "ChargeSpot-Setup.exe from ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-installer

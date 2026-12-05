@@ -1,7 +1,7 @@
 """Authentication routes: landing, driver register/login, admin login, logout."""
 from urllib.parse import urlparse
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
 
 from ..services import auth_service
 from . import fail
@@ -19,6 +19,12 @@ def _safe_next(default):
 
 @bp.route("/")
 def index():
+    # The desktop apps open on the world map.
+    mode = current_app.config["APP_MODE"]
+    if mode == "driver":
+        return redirect(url_for("driver.world_map"))
+    if mode == "admin":
+        return redirect(url_for("admin.world_map"))
     user = auth_service.current_user()
     if user:
         return redirect(url_for("admin.dashboard" if user["role"] == "admin" else "driver.home"))
@@ -69,4 +75,6 @@ def admin_login():
 def logout():
     auth_service.logout_user()
     flash("You have been logged out.", "info")
+    if current_app.config["APP_MODE"] == "admin":
+        return redirect(url_for("auth.admin_login"))
     return redirect(url_for("auth.index"))

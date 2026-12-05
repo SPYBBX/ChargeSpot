@@ -1,9 +1,12 @@
-"""REST JSON API: station/charger lookup and the IoT status endpoint (S8)."""
-from flask import Blueprint, jsonify, request
+"""REST JSON API: map points, station/charger lookup, the IoT status endpoint (S8) and desktop helpers."""
+import time
+import webbrowser
+
+from flask import Blueprint, abort, current_app, jsonify, request
 
 from ..db import query_all
 from ..integrations import geolocation
-from ..services import iot_service, search_service, station_service
+from ..services import iot_service, map_service, search_service, station_service
 from ..validation import ServiceError
 
 bp = Blueprint("api", __name__, url_prefix="/api")
@@ -62,3 +65,38 @@ def iot_status():
     api_key = payload.get("api_key") or request.headers.get("X-API-Key")
     result = iot_service.report_status(payload.get("charger_id"), payload.get("status"), api_key)
     return jsonify(result), (200 if result["applied"] else 409)
+
+
+# ------------------------------------------------------------------ world map (S4, S9)
+@bp.get("/map/points")
+def map_points():
+    """Every active charging point with exact coordinates, AC/DC summary and its Google Maps link."""
+    pts = map_service.points()
+    return jsonify({"count": len(pts), "points": pts, "updated_at": time.strftime("%H:%M:%S")})
+
+
+# ------------------------------------------------------------------ desktop app helpers
+@bp.get("/health")
+def health():
+    return jsonify({"app": "ChargeSpot", "mode": current_app.config["APP_MODE"]})
+
+
+@bp.post("/desktop/heartbeat")
+def heartbeat():
+    """The open app window pings this; the launcher stops the local server when the pings stop."""
+    current_app.config["LAST_HEARTBEAT"] = time.time()
+    return ("", 204)
+
+
+@bp.post("/desktop/open")
+def open_external():
+    """Open a Google Maps link in the user's default web browser (desktop app only).
+    Only Google Maps links are accepted, and only from this computer."""
+    if not current_app.config.get("DESKTOP") or request.remote_addr not in ("127.0.0.1", "::1"):
+        abort(404)
+    url = (request.get_json(silent=True) or {}).get("url") or request.form.get("url")
+    if not map_service.is_google_maps_url(url):
+        return jsonify({"error": "Only Google Maps links can be opened."}), 400
+    if not current_app.config.get("TESTING"):
+        webbrowser.open(url, new=2)
+    return jsonify({"opened": url})

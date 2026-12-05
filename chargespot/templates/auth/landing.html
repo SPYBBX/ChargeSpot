@@ -4,17 +4,19 @@
 {% block content %}
 <section class="hero mb">
   <div>
-    <h1>Find, reserve and pay for EV charging in Riyadh</h1>
-    <p>ChargeSpot shows live charger availability across the city, holds a compatible charger for the time you choose,
-       and charges you only for the energy you actually use.</p>
+    <h1>Find, reserve and pay for EV charging</h1>
+    <p>ChargeSpot puts every charging point on a world map with live availability, sends you to Google Maps with
+       the exact coordinates, holds a compatible charger for the time you choose, and charges you only for the energy you use.</p>
     <div class="actions" style="margin-top:var(--sp-4)">
-      <a class="btn green" href="{{ url_for('auth.login') }}">{{ icon('log-in', 18) }}Driver login</a>
+      <a class="btn green" href="{{ url_for('driver.world_map') }}">{{ icon('map', 18) }}Open the charging map</a>
+      <a class="btn outline" href="{{ url_for('auth.login') }}">{{ icon('log-in', 18) }}Driver login</a>
       <a class="btn outline" href="{{ url_for('auth.register') }}">{{ icon('user', 18) }}Create a driver account</a>
       <a class="btn outline" href="{{ url_for('auth.admin_login') }}">{{ icon('shield', 18) }}Administrator login</a>
     </div>
   </div>
   <div class="facts" aria-label="Network facts">
-    <div class="fact">{{ icon('station', 22) }}6 stations across Riyadh districts</div>
+    <div class="fact">{{ icon('map', 22) }}AC and DC charging points on a world map</div>
+    <div class="fact">{{ icon('navigation', 22) }}One click to Google Maps directions</div>
     <div class="fact">{{ icon('plug', 22) }}Type 2, CCS2, CHAdeMO and GB/T connectors</div>
     <div class="fact">{{ icon('credit-card', 22) }}Transparent price per kWh, shown before you book</div>
   </div>

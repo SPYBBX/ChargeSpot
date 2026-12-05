@@ -24,6 +24,13 @@ else:
     RESOURCE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
+APP_MODES = ("both", "driver", "admin")
+
+# Pages each desktop app does not offer (they belong to the other app).
+_DRIVER_ONLY = {"auth.login", "auth.register"}
+_ADMIN_ONLY = {"auth.admin_login"}
+
+
 def _load_secret_key(instance_path):
     env_key = os.environ.get("CHARGESPOT_SECRET_KEY")
     if env_key:
@@ -47,6 +54,9 @@ def create_app(config=None):
       IOT_API_KEY  key the IoT feed must send
       BACKUP_DIR   folder for database backups
       CSRF_ENABLED form CSRF protection (default True)
+      APP_MODE     'both' (web/dev/tests), 'driver' (ChargeSpot app) or 'admin' (ChargeSpot Admin app)
+      DESKTOP      True when started by the desktop launcher (enables opening Google Maps in the
+                   default browser and the window heartbeat)
     """
     config = dict(config or {})
     # DATA_DIR lets the desktop launcher keep the DB/backups in a per-user folder.
@@ -67,11 +77,19 @@ def create_app(config=None):
         IOT_API_KEY=os.environ.get("CHARGESPOT_IOT_KEY", "chargespot-iot-demo-key"),
         BACKUP_DIR=backup_dir,
         CSRF_ENABLED=True,
+        APP_MODE="both",
+        DESKTOP=False,
         PER_PAGE=15,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
     )
     app.config.update(config)
+    if app.config["APP_MODE"] not in APP_MODES:
+        raise ValueError(f"APP_MODE must be one of {APP_MODES}")
+    # The driver app and the admin app can run side by side on the same PC (different ports, same
+    # database). Cookies are shared per host, not per port, so each app keeps its own login cookie.
+    if "SESSION_COOKIE_NAME" not in config and app.config["APP_MODE"] != "both":
+        app.config["SESSION_COOKIE_NAME"] = f"chargespot_{app.config['APP_MODE']}"
     if not app.config.get("SECRET_KEY"):
         app.config["SECRET_KEY"] = _load_secret_key(instance_path)
 
@@ -97,10 +115,16 @@ def _register_hooks(app):
     def _before():
         if request.endpoint == "static":
             return None
+        mode = app.config["APP_MODE"]
+        ep, bp_name = request.endpoint or "", request.blueprint or ""
+        if mode == "driver" and (bp_name == "admin" or ep in _ADMIN_ONLY):
+            abort(404)
+        if mode == "admin" and (bp_name == "driver" or ep in _DRIVER_ONLY):
+            abort(404)
         # S11: release no-show reservations at the start of every request.
         reservation_service.expire_no_shows()
         if request.method == "POST" and app.config.get("CSRF_ENABLED") and not request.path.startswith("/api/"):
-            token = request.form.get("csrf_token", "")
+            token = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token", "")
             if not token or token != session.get("csrf_token"):
                 abort(400, description="Your form expired. Please go back, refresh the page and try again.")
         return None
@@ -118,7 +142,8 @@ def _register_hooks(app):
     def _inject():
         user = auth_service.current_user()
         unread = notification_service.unread_count(user["id"]) if user and user["role"] == "driver" else 0
-        return {"current_user": user, "unread_count": unread}
+        return {"current_user": user, "unread_count": unread, "app_mode": app.config["APP_MODE"],
+                "desktop": bool(app.config.get("DESKTOP"))}
 
     @app.errorhandler(400)
     def _bad_request(e):

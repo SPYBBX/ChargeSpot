@@ -2,6 +2,14 @@
 (function () {
   "use strict";
 
+  // desktop app: tell the local launcher this window is still open (it stops the server when pings stop)
+  var hb = document.body.dataset.heartbeat;
+  if (hb) {
+    var beat = function () { fetch(hb, { method: "POST", credentials: "same-origin", keepalive: true }).catch(function () {}); };
+    beat();
+    setInterval(beat, 20000);
+  }
+
   // mobile nav
   var toggle = document.querySelector(".nav-toggle");
   if (toggle) toggle.addEventListener("click", function () {
@@ -9,6 +17,13 @@
     toggle.setAttribute("aria-expanded", open ? "true" : "false");
     toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
   });
+
+  // map pages: messages float over the map and fade out
+  if (document.body.classList.contains("map-page")) {
+    document.querySelectorAll("main > .flash:not(.error)").forEach(function (f) {
+      setTimeout(function () { f.classList.add("fade"); setTimeout(function () { f.remove(); }, 400); }, 4500);
+    });
+  }
 
   // move focus to the first invalid field after a failed submit
   var invalid = document.querySelector("[aria-invalid='true']");

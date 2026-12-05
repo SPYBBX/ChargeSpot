@@ -583,5 +583,122 @@
     "expected_result": ">200 reservations over ~3 weeks, dashboard revenue equals SQL sum, all costs = energy × price, no double-booked charger",
     "status": "Pass",
     "test_function": "tests.test_admin_reports::test_TC65_demo_seed_history_consistent"
+  },
+  {
+    "id": "TC66",
+    "use_case": "World Map & Navigation (S4, S9)",
+    "title": "Map shows every charging point at its exact coordinates",
+    "steps_input": "Anonymous GET /api/map/points",
+    "expected_result": "6 points; Olaya Towers at 24.711000,46.674500, type AC+DC, 4 of 4 free; no admin-only fields",
+    "status": "Pass",
+    "test_function": "tests.test_map::test_TC66_map_api_lists_points_with_exact_coordinates"
+  },
+  {
+    "id": "TC67",
+    "use_case": "World Map & Navigation (S4, S9)",
+    "title": "World map page opens for guests and drivers",
+    "steps_input": "GET /map as a guest, then as the logged-in driver",
+    "expected_result": "HTTP 200 with a labelled map region and the list of points; signed-in driver's connector (CCS2) is known to the map",
+    "status": "Pass",
+    "test_function": "tests.test_map::test_TC67_map_page_for_guests_and_drivers"
+  },
+  {
+    "id": "TC68",
+    "use_case": "World Map & Navigation (S4, S9)",
+    "title": "Admin places an AC charging point by clicking the map",
+    "steps_input": "POST /admin/api/points at 21.5433, 39.1728 'Jeddah Central Chargers', 2 × AC Type 2 22 kW 0.85 SAR",
+    "expected_result": "HTTP 201; station at the exact coordinates with chargers JCC-01, JCC-02 (AC, Available); audit 'create'; point visible to drivers",
+    "status": "Pass",
+    "test_function": "tests.test_map::test_TC68_admin_places_ac_point_by_clicking_map"
+  },
+  {
+    "id": "TC69",
+    "use_case": "World Map & Navigation (S4, S9)",
+    "title": "Admin places a point with both AC and DC chargers",
+    "steps_input": "POST /admin/api/points with 2 × AC Type 2 and 3 × DC CHAdeMO 50 kW",
+    "expected_result": "HTTP 201; point type AC+DC with 5 chargers of the right current and connector",
+    "status": "Pass",
+    "test_function": "tests.test_map::test_TC69_admin_places_ac_and_dc_point"
+  },
+  {
+    "id": "TC70",
+    "use_case": "World Map & Navigation (S4, S9)",
+    "title": "Invalid charging point is rejected",
+    "steps_input": "Latitude 95; longitude 200; empty name; no chargers; AC with CCS2; AC 350 kW",
+    "expected_result": "HTTP 400 with the message and the field for each case; no station created",
+    "status": "Pass",
+    "test_function": "tests.test_map::test_TC70_invalid_point_rejected"
+  },
+  {
+    "id": "TC71",
+    "use_case": "World Map & Navigation (S4, S9)",
+    "title": "Only the administrator can place, move or remove points",
+    "steps_input": "Guest and driver call the place, move and remove endpoints",
+    "expected_result": "Guest redirected to admin login (302), driver gets 403; nothing changes",
+    "status": "Pass",
+    "test_function": "tests.test_map::test_TC71_only_admin_can_change_points"
+  },
+  {
+    "id": "TC72",
+    "use_case": "World Map & Navigation (S4, S9)",
+    "title": "Admin drags a point to a new position",
+    "steps_input": "POST /admin/api/points/{id}/move 24.770123, 46.598765; then latitude -91",
+    "expected_result": "Coordinates saved exactly, audit records latitude and longitude changes; invalid latitude rejected (400)",
+    "status": "Pass",
+    "test_function": "tests.test_map::test_TC72_admin_moves_point"
+  },
+  {
+    "id": "TC73",
+    "use_case": "World Map & Navigation (S4, S9)",
+    "title": "Admin removes a point from the map",
+    "steps_input": "Remove a new point; remove Olaya Towers after a reservation exists",
+    "expected_result": "New point deleted; point with booking history archived; both disappear from the drivers' map",
+    "status": "Pass",
+    "test_function": "tests.test_map::test_TC73_admin_removes_point"
+  },
+  {
+    "id": "TC74",
+    "use_case": "World Map & Navigation (S4, S9)",
+    "title": "Navigate opens Google Maps at the exact coordinates",
+    "steps_input": "Read KAFD Fast Charge from the map API and open its station page",
+    "expected_result": "Link https://www.google.com/maps/dir/?api=1&destination=24.762500,46.640500 and coordinates shown on the page",
+    "status": "Pass",
+    "test_function": "tests.test_map::test_TC74_navigate_opens_google_maps_at_exact_coordinates"
+  },
+  {
+    "id": "TC75",
+    "use_case": "World Map & Navigation (S4, S9)",
+    "title": "Desktop app opens only Google Maps links in the browser",
+    "steps_input": "POST /api/desktop/open with a Google Maps link, then other links; same call in the web version",
+    "expected_result": "Google Maps link opened (200); other links 400; web version 404",
+    "status": "Pass",
+    "test_function": "tests.test_map::test_TC75_desktop_opens_only_google_maps_links"
+  },
+  {
+    "id": "TC76",
+    "use_case": "World Map & Navigation (S4, S9)",
+    "title": "Driver app and admin app are separate apps",
+    "steps_input": "Start the app in driver mode and in admin mode",
+    "expected_result": "Driver app opens on /map, admin pages 404; admin app opens on /admin/map, driver pages 404; own login cookie",
+    "status": "Pass",
+    "test_function": "tests.test_map::test_TC76_driver_app_and_admin_app_are_separate"
+  },
+  {
+    "id": "TC77",
+    "use_case": "World Map & Navigation (S4, S9)",
+    "title": "Map changes are protected by a CSRF token",
+    "steps_input": "CSRF on: place a point with no token, a forged token, then the real token",
+    "expected_result": "400, 400, then 201 Created",
+    "status": "Pass",
+    "test_function": "tests.test_map::test_TC77_point_changes_need_csrf_token"
+  },
+  {
+    "id": "TC78",
+    "use_case": "World Map & Navigation (S4, S9)",
+    "title": "Pin status follows the charger statuses",
+    "steps_input": "Set all Al Murabba chargers to Occupied, then Out of Service",
+    "expected_result": "Point shown as 'busy' (0 free), then 'offline'",
+    "status": "Pass",
+    "test_function": "tests.test_map::test_TC78_point_status_follows_chargers"
   }
 ]

@@ -1,11 +1,11 @@
 """Driver-facing pages (presentation layer). All routes require the driver role."""
 from datetime import timedelta
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 
 from ..db import now as clock_now, parse_dt
 from ..integrations import geolocation
-from ..services import (auth_service, notification_service, payment_service, reservation_service,
+from ..services import (auth_service, map_service, notification_service, payment_service, reservation_service,
                         search_service, session_service, station_service)
 from ..services.auth_service import driver_required
 from . import fail
@@ -23,6 +23,17 @@ def _page():
         return max(1, int(request.args.get("page", 1)))
     except ValueError:
         return 1
+
+
+@bp.route("/map")
+def world_map():
+    """The world map of charging points. Open to everyone: guests can browse and navigate,
+    signed-in drivers can also reserve."""
+    user = _user()
+    if user and user["role"] == "admin" and current_app.config["APP_MODE"] == "both":
+        return redirect(url_for("admin.world_map"))
+    vehicle = auth_service.get_vehicle(user["id"]) if user and user["role"] == "driver" else None
+    return render_template("driver/map.html", vehicle=vehicle, focus=request.args.get("focus", type=int))
 
 
 @bp.route("/home")
@@ -280,4 +291,6 @@ def station(station_id):
         abort(404)
     if not st["is_active"]:
         abort(404)
-    return render_template("driver/station.html", st=st, chargers=station_service.list_chargers(station_id))
+    return render_template("driver/station.html", st=st, chargers=station_service.list_chargers(station_id),
+                           coords=map_service.coords_text(st["latitude"], st["longitude"]),
+                           navigate_url=map_service.google_maps_url(st["latitude"], st["longitude"]))
