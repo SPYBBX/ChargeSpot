@@ -226,15 +226,14 @@ into `dist\ChargeSpot-Setup.exe`. Without Inno Setup you still get the runnable 
 
 ### Automatic build on GitHub
 
-`.github/workflows/build-installer.yml` runs on `windows-latest` whenever a tag starting with `v` is pushed
-(and manually via *Actions → Build Windows installer → Run workflow*). It runs the tests, builds with
-PyInstaller, smoke-tests the executable, installs Inno Setup with Chocolatey, compiles the installer,
-uploads `ChargeSpot-Setup.exe` as a workflow artifact and, for tags, attaches it to a GitHub Release:
+`.github/workflows/build-installer.yml` runs on `windows-latest` whenever a release is published, a tag
+starting with `v` is pushed, or it is started by hand (*Actions → Build Windows installer → Run workflow*).
+It runs the tests, builds with PyInstaller, smoke-tests the executable, installs Inno Setup with Chocolatey,
+compiles the installer, uploads `ChargeSpot-Setup.exe` as a workflow artifact and, for releases and tags,
+attaches it to the GitHub Release.
 
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
+To publish a release: *Releases → Draft a new release → Choose a tag → type `v1.0.0` → Create new tag → Publish release*.
+After a few minutes `ChargeSpot-Setup.exe` appears under the release's *Assets*.
 
 `.github/workflows/tests.yml` runs the pytest suite on every push and pull request (Windows, macOS, Linux).
 
