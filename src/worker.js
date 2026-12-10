@@ -6,6 +6,7 @@ import { handleRequest } from "./app.js";
 import { riyadhNow } from "./dates.js";
 import { CloudflareDatabase } from "./db.js";
 import { seedIfEmpty } from "./seed.js";
+import { syncAdmin } from "./services/accounts.js";
 
 /** The key that signs the login cookies. It is made once and stays in the database. */
 function loadSecretKey(db) {
@@ -23,13 +24,14 @@ export class ChargeSpotServer extends DurableObject {
       config: {
         secretKey: loadSecretKey(db),
         csrfEnabled: true,
-        // Set these two as secrets in Cloudflare to replace the public demo values.
-        iotApiKey: env.IOT_API_KEY || "chargespot-iot-demo-key",
-        adminPassword: env.ADMIN_PASSWORD || "Admin@123",
-        showDemoLogins: !env.ADMIN_PASSWORD,
+        // Private values. They are secrets in Cloudflare, and in the file .dev.vars on your own computer.
+        adminEmail: env.ADMIN_EMAIL,
+        adminPassword: env.ADMIN_PASSWORD,
+        iotApiKey: env.IOT_API_KEY,
       },
     };
     seedIfEmpty(this.app, "demo");
+    syncAdmin(this.app);
   }
 
   fetch(request) {

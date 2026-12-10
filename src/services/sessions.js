@@ -45,7 +45,7 @@ export function checkIn(app, reservationId, userId) {
 
 export function get(app, id, userId) {
   const session = app.db.get(
-    `SELECT cs.*, c.code, c.connector_type, c.current_type, c.power_kw, s.name AS station_name,
+    `SELECT cs.*, c.code, c.connector_type, c.current_type, c.power_kw, s.id AS station_id, s.name AS station_name,
        r.end_time AS res_end
      FROM charging_sessions cs JOIN chargers c ON c.id = cs.charger_id JOIN stations s ON s.id = c.station_id
      JOIN reservations r ON r.id = cs.reservation_id WHERE cs.id = ? AND cs.user_id = ?`, [id, userId]);

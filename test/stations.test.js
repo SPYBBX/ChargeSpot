@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { HOUR, add } from "../src/dates.js";
 import * as reservations from "../src/services/reservations.js";
 import { search } from "../src/services/search.js";
-import { T0, adminBrowser, charger, chargerId, count, createApp, driverId, fullSession, lastNotification, reservation,
+import { ADMIN, T0, adminBrowser, charger, chargerId, count, createApp, driverId, fullSession, lastNotification, reservation,
   statusOf, userId } from "./helpers.js";
 
 const STATION = { name: "Al Yasmin Mall Chargers", district: "Al Yasmin", address: "Al Yasmin, Riyadh",
@@ -104,7 +104,7 @@ test("TC40 every change is written to the audit history", async () => {
     power_kw: "60", price_per_kwh: "1.15" });
   await admin.post(`/admin/chargers/${id}/status`, { status: "Out of Service" });
   const rows = app.db.all("SELECT * FROM audit_log WHERE entity_type = 'charger' AND entity_id = ? ORDER BY id", [id]);
-  const adminId = userId(app, "admin@chargespot.sa");
+  const adminId = userId(app, ADMIN.email);
   assert.deepEqual(rows.slice(-2).map((r) => [r.action, r.field, r.old_value, r.new_value, r.actor_id, r.created_at]), [
     ["update", "price_per_kwh", "1.05", "1.15", adminId, "2026-12-01 10:00:00"],
     ["status", "status", "Available", "Out of Service", adminId, "2026-12-01 10:00:00"]]);

@@ -14,7 +14,7 @@
      data-focus="{{ focus }}">
   <aside class="map-side" aria-label="Charging points">
     <div class="side-head">
-      <h1>{{ icon('map', 22) }}Network map</h1>
+      <h1>Network map</h1>
       <p class="hint-box">{{ icon('mouse-pointer', 18) }}<span><strong>Click anywhere on the map</strong> to place a new charging point there. Click a pin to move, edit or remove it.</span></p>
       {% include "map/_filters.html" %}
     </div>
@@ -51,7 +51,7 @@
       {% endfor %}
       <p class="form-error" id="pf-error" role="alert" hidden></p>
       <div class="actions">
-        <button class="btn green" type="submit">{{ icon('plus', 18) }}Place charging point</button>
+        <button class="btn" type="submit">{{ icon('plus', 18) }}Place charging point</button>
         <button class="btn outline" type="button" data-cancel>Cancel</button>
       </div>
     </form>

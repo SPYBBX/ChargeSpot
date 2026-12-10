@@ -3,10 +3,10 @@
 {% from "macros.html" import csrf, badge %}
 {% block title %}{{ u.name }}{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>{{ u.name }} <span class="badge role">{{ icon('shield' if u.role == 'admin' else 'user', 14) }}{{ u.role|capitalize }}</span> {% if not u.is_active %}{{ badge('Deactivated') }}{% endif %}</h1><p>{{ u.email }} · {{ u.phone or 'no phone' }}</p></div>
+<div class="page-head"><div><h1>{{ u.name }} <span class="badge role">{{ icon('shield' if u.role == 'admin' else 'user', 14) }}{{ u.role|capitalize }}</span> {% if not u.is_active %}{{ badge('Deactivated') }}{% endif %}</h1><p>{{ u.email }}, {{ u.phone or 'no phone' }}</p></div>
   {% if u.id != current_user.id %}<form method="post" action="{{ url_for('admin.user_active', user_id=u.id) }}">{{ csrf() }}<input type="hidden" name="active" value="{{ 0 if u.is_active else 1 }}"><input type="hidden" name="next" value="{{ url_for('admin.user_detail', user_id=u.id) }}">
-    <button class="btn {{ 'danger' if u.is_active else 'green' }}">{{ 'Deactivate account' if u.is_active else 'Activate account' }}</button></form>{% endif %}</div>
-<div class="grid cols-3" >
+    <button class="btn {{ 'danger' if u.is_active else '' }}">{{ 'Deactivate account' if u.is_active else 'Activate account' }}</button></form>{% endif %}</div>
+<div class="grid cols-3">
   <div class="card"><h3>Account</h3><dl class="kv"><dt>Registered</dt><dd>{{ u.created_at|dt }}</dd><dt>Last login</dt><dd>{{ u.last_login_at|dt }}</dd></dl></div>
   <div class="card"><h3>Vehicle</h3>{% if vehicle %}<dl class="kv"><dt>Plate</dt><dd>{{ vehicle.plate_number }}</dd><dt>Connector</dt><dd>{{ vehicle.connector_type }}</dd><dt>Battery</dt><dd>{{ vehicle.battery_kwh|num(0) }} kWh</dd></dl>{% else %}<p class="muted">None</p>{% endif %}</div>
   <div class="card"><h3>Usage</h3><dl class="kv"><dt>Sessions</dt><dd>{{ stats.sessions }}</dd><dt>Energy</dt><dd>{{ stats.energy|num(1) }} kWh</dd><dt>Paid</dt><dd>{{ stats.spent|money }}</dd><dt>Card</dt><dd>{{ ('•••• ' ~ card.last4) if card else '—' }}</dd></dl></div>

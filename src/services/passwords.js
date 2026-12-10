@@ -11,8 +11,12 @@ export function hashPassword(password) {
   return `pbkdf2:sha256:${ROUNDS}$${salt}$${derive(password, salt, ROUNDS).toString("hex")}`;
 }
 
+// Compared when there is no such account, so the answer takes the same time and does not give away who has one.
+const NOBODY = `pbkdf2:sha256:${ROUNDS}$${"0".repeat(32)}$${"0".repeat(64)}`;
+
+/** An empty stored hash is a locked account: no password fits. */
 export function checkPassword(stored, password) {
-  const [method, salt, hash] = stored.split("$");
+  const [method, salt, hash] = (stored || NOBODY).split("$");
   const actual = derive(String(password ?? ""), salt, Number(method.split(":")[2]));
   return timingSafeEqual(actual, Buffer.from(hash, "hex"));
 }

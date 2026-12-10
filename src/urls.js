@@ -4,7 +4,6 @@ export const PATHS = {
   "auth.index": "/",
   "auth.register": "/register",
   "auth.login": "/login",
-  "auth.admin_login": "/admin/login",
   "auth.logout": "/logout",
 
   "driver.world_map": "/map",
@@ -22,6 +21,8 @@ export const PATHS = {
   "driver.notifications": "/notifications",
   "driver.profile": "/profile",
   "driver.station": "/stations/:station_id",
+  "driver.review": "/stations/:station_id/review",
+  "driver.review_delete": "/stations/:station_id/review/delete",
 
   "admin.dashboard": "/admin/",
   "admin.world_map": "/admin/map",
@@ -45,6 +46,8 @@ export const PATHS = {
   "admin.users": "/admin/users",
   "admin.user_detail": "/admin/users/:user_id",
   "admin.user_active": "/admin/users/:user_id/active",
+  "admin.reviews": "/admin/reviews",
+  "admin.review_visibility": "/admin/reviews/:review_id/visibility",
   "admin.iot": "/admin/iot",
   "admin.backup": "/admin/backup",
   "admin.backup_reset": "/admin/backup/reset-demo",

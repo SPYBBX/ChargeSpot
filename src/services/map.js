@@ -3,6 +3,7 @@
 // coordinates as the destination.
 import * as v from "../validation.js";
 import { ServiceError } from "../validation.js";
+import { ratings } from "./reviews.js";
 import * as stations from "./stations.js";
 
 export const AC_CONNECTORS = ["Type 2", "GB/T"];
@@ -36,12 +37,14 @@ export function points(app, { admin = false } = {}) {
     app.db.all(`SELECT c.* FROM chargers c JOIN stations s ON s.id = c.station_id
                 WHERE s.is_active = 1 AND c.archived = 0 ORDER BY c.code`),
     (c) => c.station_id);
+  const reviews = ratings(app);
   return app.db.all("SELECT * FROM stations WHERE is_active = 1 ORDER BY name").map((s) => {
     const chargers = byStation.get(s.id) ?? [];
     const usable = chargers.filter((c) => !c.flagged && c.status !== "Out of Service");
     const currents = unique(chargers.map((c) => c.current_type));
     return {
       id: s.id, name: s.name, district: s.district, address: s.address,
+      rating: null, review_count: 0, ...reviews.get(s.id),
       latitude: s.latitude, longitude: s.longitude,
       coords: coordsText(s.latitude, s.longitude),
       navigate_url: navigateUrl(s.latitude, s.longitude),
@@ -62,6 +65,18 @@ export function points(app, { admin = false } = {}) {
       })),
     };
   });
+}
+
+/** The numbers on the start page: every charger as one cell, and the stations with the most free chargers. */
+export function overview(app) {
+  const all = points(app).filter((p) => p.charger_count);
+  const chargers = all.flatMap((p) => p.chargers);
+  return {
+    chargers, stations: all.length, cities: new Set(all.map((p) => p.district)).size,
+    free: chargers.filter((c) => c.status === "Available").length,
+    top: all.filter((p) => p.status === "available")
+      .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || b.available_count - a.available_count).slice(0, 3),
+  };
 }
 
 // ------------------------------------------------------------------ placing and moving points (admin)

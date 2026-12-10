@@ -1,0 +1,4 @@
+# Copy this file to .dev.vars and choose your own values. Git ignores .dev.vars, so they stay private.
+ADMIN_EMAIL=you@example.com
+ADMIN_PASSWORD=
+IOT_API_KEY=

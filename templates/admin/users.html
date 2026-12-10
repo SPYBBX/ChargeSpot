@@ -4,8 +4,8 @@
 {% block title %}User accounts{% endblock %}
 {% block content %}
 <div class="page-head"><div><h1>User accounts</h1><p>View drivers and administrators; activate or deactivate accounts.</p></div></div>
-<form class="card filters" method="get" >
-  <div class="field" style="min-width:260px"><label for="q">Search</label><input id="q" name="q" type="text" value="{{ q }}" placeholder="Name or email"></div>
+<form class="card filters" method="get">
+  <div class="field"><label for="q">Search</label><input id="q" name="q" type="text" value="{{ q }}" placeholder="Name or email"></div>
   <div class="field"><label for="role">Role</label><select id="role" name="role"><option value="">All roles</option><option value="driver" {{ 'selected' if role_filter == 'driver' }}>Driver</option><option value="admin" {{ 'selected' if role_filter == 'admin' }}>Admin</option></select></div>
   <button class="btn">{{ icon('search', 18) }}Filter</button>
 </form>
@@ -18,7 +18,7 @@
     <td>{{ badge('Active') if u.is_active else badge('Deactivated') }}</td>
     <td class="num">{% if u.id != current_user.id %}<form class="inline" method="post" action="{{ url_for('admin.user_active', user_id=u.id) }}">{{ csrf() }}
       <input type="hidden" name="active" value="{{ 0 if u.is_active else 1 }}"><input type="hidden" name="next" value="{{ full_path }}">
-      <button class="btn small {{ 'danger' if u.is_active else 'green' }}" aria-label="{{ 'Deactivate' if u.is_active else 'Activate' }} {{ u.email }}">{{ 'Deactivate' if u.is_active else 'Activate' }}</button></form>{% endif %}</td></tr>
+      <button class="btn small {{ 'danger' if u.is_active else '' }}" aria-label="{{ 'Deactivate' if u.is_active else 'Activate' }} {{ u.email }}">{{ 'Deactivate' if u.is_active else 'Activate' }}</button></form>{% endif %}</td></tr>
   {% else %}<tr><td colspan="9" class="empty">No users match.</td></tr>{% endfor %}</tbody></table></div>
   {{ pagination(users, 'admin.users', {'q': q, 'role': role_filter}) }}</div>
 {% endblock %}

@@ -1,72 +1,98 @@
 {% from "macros.html" import csrf %}{% from "icons.html" import icon %}
+{% set role = current_user.role if current_user else 'guest' %}
+{% set here = endpoint %}
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070A08">
   <title>{% block title %}ChargeSpot{% endblock %} · ChargeSpot</title>
+  <meta name="description" content="Find a free EV charger on the map, reserve it and pay for the energy you use.">
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="/static/fonts/fira-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   {% block head %}{% endblock %}
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
-<body class="{% block body_class %}{% endblock %}" data-csrf="{{ csrf_token() }}">
+<body class="{{ role }} {% block body_class %}{% endblock %}" data-csrf="{{ csrf_token() }}">
 <a class="skip-link" href="#main">Skip to main content</a>
-{% set nav_role = current_user.role if current_user else None %}
-<header class="topbar {{ 'admin' if nav_role == 'admin' else '' }}">
-  <div class="inner">
-    <a class="brand" href="{{ url_for('auth.index') }}" aria-label="ChargeSpot home">
-      <span class="logo">{{ icon('zap', 20) }}</span>ChargeSpot{% if nav_role == 'admin' %}<span class="tag">ADMIN</span>{% endif %}
-    </a>
-    <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="main-nav">{{ icon('menu', 22) }}</button>
-    <nav class="nav" id="main-nav" aria-label="Main">
-      {% set here = endpoint %}
-      {% macro item(name, label, ic, others=[]) -%}
-        {% set on = here == name or here in others %}
-        <a href="{{ url_for(name) }}" class="{{ 'active' if on }}" {% if on %}aria-current="page"{% endif %}>{{ icon(ic, 16) }}{{ label }}{{ caller() if caller }}</a>
-      {%- endmacro %}
-      {% if nav_role == 'driver' %}
-        {{ item('driver.world_map', 'Map', 'map') }}
-        {{ item('driver.home', 'My ChargeSpot', 'home') }}
-        {{ item('driver.search', 'Find a Charger', 'search', ['driver.station']) }}
-        {{ item('driver.reserve', 'Reserve', 'calendar', ['driver.reservation', 'driver.modify']) }}
-        {{ item('driver.history', 'History', 'history', ['driver.session_view']) }}
-        {% call item('driver.notifications', 'Notifications', 'bell') %}{% if unread_count %}<span class="count" aria-label="{{ unread_count }} unread">{{ unread_count }}</span>{% endif %}{% endcall %}
-        {{ item('driver.profile', 'Profile', 'user') }}
-      {% elif nav_role == 'admin' %}
-        {{ item('admin.world_map', 'Map', 'map') }}
-        {{ item('admin.dashboard', 'Dashboard', 'dashboard') }}
-        {{ item('admin.stations', 'Stations', 'station', ['admin.station_new', 'admin.station_detail', 'admin.charger_edit']) }}
-        {{ item('admin.flagged', 'Flagged', 'flag') }}
-        {{ item('admin.analytics', 'Analytics', 'chart') }}
-        {{ item('admin.reports', 'Reports', 'file') }}
-        {{ item('admin.users', 'Users', 'users', ['admin.user_detail']) }}
-        {{ item('admin.audit', 'Audit', 'shield') }}
-        {{ item('admin.iot', 'IoT Feed', 'activity') }}
-        {{ item('admin.backup', 'Backup', 'database') }}
-      {% else %}
-        {{ item('driver.world_map', 'Map', 'map') }}
-        {{ item('auth.login', 'Driver login', 'log-in') }}
-        {{ item('auth.register', 'Register', 'user') }}
-        {{ item('auth.admin_login', 'Admin login', 'shield') }}
-      {% endif %}
-    </nav>
-    {% if current_user %}
-    <div class="userbox">
-      <span>{{ icon('user', 16) }} {{ current_user.name }}</span>
-      <form method="post" action="{{ url_for('auth.logout') }}">{{ csrf() }}<button class="btn outline small" type="submit" title="Signed in as {{ current_user.name }}">{{ icon('log-out', 16) }}Log out</button></form>
-    </div>
-    {% endif %}
+
+{% macro link(name, label, ic, others=[]) -%}
+  {% set on = here == name or here in others %}
+  <a href="{{ url_for(name) }}" {% if on %}class="active" aria-current="page"{% endif %}>{{ icon(ic, 18) }}<span>{{ label }}</span></a>
+{%- endmacro %}
+{% macro brand() %}<a class="brand" href="{{ url_for('auth.index') }}" aria-label="ChargeSpot home"><span class="logo">{{ icon('zap', 18) }}</span>ChargeSpot</a>{% endmacro %}
+{% macro logout(cls) %}<form method="post" action="{{ url_for('auth.logout') }}">{{ csrf() }}<button class="{{ cls }}" type="submit">{{ icon('log-out', 18) }}Log out</button></form>{% endmacro %}
+
+{% if role == 'admin' %}
+<header class="admin-bar">{{ brand() }}<span class="tag">Admin</span>
+  <button class="icon-btn" id="menu-open" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">{{ icon('menu', 22) }}</button></header>
+<aside class="sidebar" id="side">
+  <div class="side-top">{{ brand() }}<span class="tag">Admin</span></div>
+  <nav aria-label="Admin">
+    {{ link('admin.dashboard', 'Dashboard', 'dashboard') }}
+    {{ link('admin.world_map', 'Map', 'map') }}
+    <h2>Network</h2>
+    {{ link('admin.stations', 'Stations', 'station', ['admin.station_new', 'admin.station_detail', 'admin.charger_edit']) }}
+    {{ link('admin.flagged', 'Flagged', 'flag') }}
+    {{ link('admin.iot', 'Sensor feed', 'activity') }}
+    {{ link('admin.audit', 'Audit history', 'shield') }}
+    <h2>Business</h2>
+    {{ link('admin.analytics', 'Analytics', 'chart') }}
+    {{ link('admin.reports', 'Reports', 'file') }}
+    {{ link('admin.reviews', 'Reviews', 'star') }}
+    {{ link('admin.users', 'Users', 'users', ['admin.user_detail']) }}
+    <h2>System</h2>
+    {{ link('admin.backup', 'Backup', 'database') }}
+  </nav>
+  <div class="side-foot"><span>{{ current_user.name }}</span>{{ logout('side-logout') }}</div>
+</aside>
+<div class="side-shade" id="menu-close"></div>
+{% else %}
+<header class="topbar"><div class="inner">
+  {{ brand() }}
+  {% if role == 'driver' %}
+  <nav class="nav" aria-label="Main">
+    {{ link('driver.home', 'Home', 'home') }}
+    {{ link('driver.world_map', 'Map', 'map') }}
+    {{ link('driver.search', 'Search', 'search', ['driver.station', 'driver.reserve']) }}
+    {{ link('driver.history', 'Bookings', 'calendar', ['driver.reservation', 'driver.modify', 'driver.session_view']) }}
+    {{ link('driver.profile', 'Profile', 'user') }}
+  </nav>
+  <div class="top-end">
+    <a class="icon-btn bell" href="{{ url_for('driver.notifications') }}" aria-label="Notifications{% if unread_count %}, {{ unread_count }} unread{% endif %}" {% if here == 'driver.notifications' %}aria-current="page"{% endif %}>{{ icon('bell', 20) }}{% if unread_count %}<span class="count" aria-hidden="true">{{ unread_count }}</span>{% endif %}</a>
+    {{ logout('btn ghost small logout') }}
   </div>
-</header>
+  {% else %}
+  <nav class="nav guest-nav" aria-label="Main">
+    {{ link('driver.world_map', 'Map', 'map', ['driver.station']) }}
+    <a href="{{ url_for('auth.login') }}" {% if here == 'auth.login' %}class="active" aria-current="page"{% endif %}><span>Log in</span></a>
+  </nav>
+  <a class="btn small" href="{{ url_for('auth.register') }}">Sign up</a>
+  {% endif %}
+</div></header>
+{% endif %}
+
 <main id="main" tabindex="-1">
-  {% set message_icons = {'success': 'circle-check', 'error': 'alert', 'info': 'info'} %}
-  {% for kind, text in messages %}
-    <div class="flash {{ kind }}" role="{{ 'alert' if kind == 'error' else 'status' }}">{{ icon(message_icons[kind], 18) }}<div>{{ text }}</div></div>
-  {% endfor %}
+  {% for kind, text in messages %}{% if kind == 'error' %}
+  <div class="flash error" role="alert">{{ icon('alert', 18) }}<div>{{ text }}</div></div>
+  {% endif %}{% endfor %}
   {% block content %}{% endblock %}
 </main>
-{% block footer %}<footer>ChargeSpot – CS 1350 Software Engineering 1</footer>{% endblock %}
+{% block footer %}<footer>ChargeSpot, CS 1350 Software Engineering 1. Stations, prices, payments and reviews are demo data.</footer>{% endblock %}
+
+<div class="toasts" aria-live="polite">
+  {% for kind, text in messages %}{% if kind != 'error' %}
+  <div class="toast {{ kind }}" role="status">{{ icon('circle-check' if kind == 'success' else 'info', 20) }}<div>{{ text }}</div></div>
+  {% endif %}{% endfor %}
+</div>
+
+<dialog id="confirm" class="dialog" aria-labelledby="confirm-text">
+  <form method="dialog">
+    <p id="confirm-text"></p>
+    <div class="actions"><button class="btn outline" value="no" autofocus>Go back</button><button class="btn danger-solid" value="yes" id="confirm-yes">Yes, continue</button></div>
+  </form>
+</dialog>
 <script src="/static/js/app.js"></script>
 {% block scripts %}{% endblock %}
 </body>

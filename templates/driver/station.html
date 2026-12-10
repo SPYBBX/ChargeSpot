@@ -1,15 +1,31 @@
 {% extends "base.html" %}
-{% from "macros.html" import charger_badges %}{% from "icons.html" import icon %}
+{% from "macros.html" import badge, cells %}{% from "icons.html" import icon %}
 {% block title %}{{ st.name }}{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>{{ st.name }}</h1><p>{{ st.address }} · {{ st.district }}</p>
-  <p class="coords-line">{{ icon('map-pin', 16) }}<code>{{ coords }}</code></p></div>
+<div class="page-head station-head">
+  <div><h1>{{ st.name }}</h1><p>{{ st.address }}, {{ st.district }}</p>
+    <div class="meta-line">{% if summary.count %}<a class="rating" href="#reviews">{{ icon('star', 16, None, 'full') }}<strong>{{ summary.rating|fixed(1) }}</strong> ({{ summary.count }} review{{ '' if summary.count == 1 else 's' }})</a>{% else %}<span class="muted">No reviews yet</span>{% endif %}
+      <span class="coords-line">{{ icon('map-pin', 16) }}<code>{{ coords }}</code></span></div></div>
   <div class="actions">
-    <a class="btn green" href="{{ navigate_url }}" target="_blank" rel="noopener">{{ icon('navigation', 18) }}Navigate with Google Maps</a>
+    <a class="btn" href="{{ navigate_url }}" target="_blank" rel="noopener">{{ icon('navigation', 18) }}Navigate with Google Maps</a>
     <a class="btn outline" href="{{ url_for('driver.world_map', focus=st.id) }}">{{ icon('map', 18) }}Show on map</a>
-  </div></div>
-<div class="card"><div class="table-wrap"><table><thead><tr><th>Charger</th><th>Connector</th><th>Power</th><th class="num">Price</th><th>Status</th><th class="num">Action</th></tr></thead><tbody>
-{% for c in chargers %}<tr><td>{{ c.code }}</td><td>{{ c.connector_type }} {{ c.current_type }}</td><td>{{ c.power_kw|num(0) }} kW</td><td class="num">SAR {{ c.price_per_kwh|fixed }}/kWh</td><td>{{ charger_badges(c) }}</td>
-<td class="num">{% if not c.flagged and c.status != 'Out of Service' %}<a class="btn small" href="{{ url_for('driver.reserve', charger_id=c.id) }}">Reserve</a>{% endif %}</td></tr>{% endfor %}
-</tbody></table></div></div>
+  </div>
+</div>
+<section class="card station-card flat" aria-label="Chargers">
+  <div class="head"><h2>{{ free }} of {{ chargers|length }} chargers free</h2>{{ cells(chargers, free, 'wide') }}</div>
+  {% for c in chargers %}
+  <div class="charger-row">
+    <div class="code">{{ c.code }}</div>
+    <div>{{ c.connector_type }} <span class="muted">{{ c.current_type }}, {{ c.power_kw|num(0) }} kW</span></div>
+    <div class="price">SAR {{ c.price_per_kwh|fixed }}<small>/kWh</small></div>
+    <div>{{ badge('Out of Service' if c.flagged else c.status) }}</div>
+    <div class="go">
+      {% if c.flagged or c.status == 'Out of Service' %}
+      {% elif vehicle and c.connector_type != vehicle.connector_type %}<span class="incompatible">{{ icon('ban', 14) }}Not for your car</span>
+      {% else %}<a class="btn small {{ '' if c.status == 'Available' else 'outline' }}" href="{{ url_for('driver.reserve', charger_id=c.id) }}" aria-label="Reserve charger {{ c.code }}">Reserve</a>{% endif %}
+    </div>
+  </div>
+  {% else %}<p class="empty">This station has no chargers yet.</p>{% endfor %}
+</section>
+{% include "driver/_reviews.html" %}
 {% endblock %}

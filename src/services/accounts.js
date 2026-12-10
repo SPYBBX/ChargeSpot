@@ -25,18 +25,15 @@ export function registerDriver(app, form) {
   return getUser(app, id);
 }
 
-/** Returns the user when the email, password and role are right, otherwise throws ServiceError. */
-export function authenticate(app, email, password, role) {
+/** Returns the user when the email and password are right, otherwise throws ServiceError.
+ *  Drivers and the administrator use the same login page; the role of the account decides what opens. */
+export function authenticate(app, email, password) {
   const address = String(email ?? "").trim().toLowerCase();
   if (!address || !password) throw new ServiceError("Email and password are required.");
   const user = app.db.get("SELECT * FROM users WHERE email = ?", [address]);
-  if (!user || !checkPassword(user.password_hash, password)) throw new ServiceError("Invalid email or password.");
+  if (!checkPassword(user?.password_hash, password) || !user) throw new ServiceError("Invalid email or password.");
   if (!user.is_active) {
     throw new ServiceError("This account has been deactivated. Please contact the administrator.");
-  }
-  if (user.role !== role) {
-    const account = user.role === "admin" ? "an admin" : "a driver";
-    throw new ServiceError(`This is ${account} account. Please use the ${user.role} login page.`);
   }
   app.db.run("UPDATE users SET last_login_at = ? WHERE id = ?", [toStr(app.now()), user.id]);
   return user;
@@ -45,6 +42,28 @@ export function authenticate(app, email, password, role) {
 /** The logged-in user, or null when the account is gone or was deactivated in the meantime. */
 export function activeUser(app, id) {
   return app.db.get("SELECT * FROM users WHERE id = ? AND is_active = 1", [id]);
+}
+
+// ------------------------------------------------------------------ the private administrator account (S2)
+const MIN_ADMIN_PASSWORD = 10;
+
+/** The administrator's email and password are not in the code and not in the database seed. They come from two
+ *  secrets of the server (ADMIN_EMAIL and ADMIN_PASSWORD). This copies them to the account every time the
+ *  website starts, so changing a secret changes the login. Without them nobody can log in as administrator. */
+export function syncAdmin(app) {
+  const admin = app.db.get("SELECT * FROM users WHERE role = 'admin' ORDER BY id LIMIT 1");
+  const email = (app.config.adminEmail ?? "").trim().toLowerCase();
+  const password = app.config.adminPassword ?? "";
+  const usedByDriver = app.db.get("SELECT id FROM users WHERE email = ? AND role = 'driver'", [email]);
+  if (!email || password.length < MIN_ADMIN_PASSWORD || usedByDriver) {
+    console.warn("The administrator account is locked. Set ADMIN_EMAIL and ADMIN_PASSWORD (at least " +
+      `${MIN_ADMIN_PASSWORD} characters)${usedByDriver ? "; this email already belongs to a driver" : ""}.`);
+    app.db.run("UPDATE users SET password_hash = '' WHERE id = ?", [admin.id]);
+    return;
+  }
+  if (admin.password_hash && admin.email === email && checkPassword(admin.password_hash, password)) return;
+  app.db.run("UPDATE users SET email = ?, password_hash = ?, is_active = 1 WHERE id = ?",
+    [email, hashPassword(password), admin.id]);
 }
 
 // ------------------------------------------------------------------ user management (S21)

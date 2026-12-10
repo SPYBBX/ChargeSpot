@@ -3,16 +3,16 @@
 {% block title %}Profile{% endblock %}
 {% block content %}
 {% set section = form.get('section') %}
-<div class="page-head"><div><h1>My profile</h1><p>{{ current_user.email }} · member since {{ current_user.created_at|dt('%B %Y') }}</p></div></div>
+<div class="page-head"><div><h1>Profile</h1><p>{{ current_user.email }}, member since {{ current_user.created_at|dt('%B %Y') }}</p></div></div>
 <div class="grid cols-2">
   <form class="card" method="post" novalidate>{{ csrf() }}<input type="hidden" name="section" value="account">
-    <h2>{{ icon('user', 20) }} Account</h2>
+    <h2>Account</h2>
     <div class="field"><label for="name">Full name</label><input id="name" name="name" type="text" autocomplete="name" value="{{ form.get('name') if section == 'account' else current_user.name }}" required{{ invalid('name') }}>{{ field_error('name') }}</div>
     <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" autocomplete="tel" value="{{ form.get('phone') if section == 'account' else (current_user.phone or '') }}"{{ invalid('phone') }}>{{ field_error('phone') }}</div>
     <button class="btn">Save account</button>
   </form>
   <form class="card" method="post" novalidate>{{ csrf() }}<input type="hidden" name="section" value="vehicle">
-    <h2>{{ icon('plug', 20) }} Vehicle</h2>
+    <h2>My car</h2>
     <div class="form-row">
       <div class="field"><label for="plate_number">Plate number</label>
         <input id="plate_number" name="plate_number" type="text" value="{{ form.get('plate_number') if section == 'vehicle' else (vehicle.plate_number if vehicle else '') }}" placeholder="ABC 1234" required{{ invalid('plate_number') }}>
@@ -27,11 +27,11 @@
     <button class="btn">Save vehicle</button>
   </form>
   <div class="card">
-    <h2>{{ icon('credit-card', 20) }} Payment method</h2>
+    <h2>Payment card</h2>
     {% if card %}
-      <div class="notice" style="justify-content:space-between;align-items:center">
-        <div><strong>•••• •••• •••• {{ card.last4 }}</strong><br><small>{{ card.card_holder }} · expires {{ card.expiry }}</small></div>
-        <form method="post" data-confirm="Remove this saved card?">{{ csrf() }}<input type="hidden" name="section" value="remove_card"><button class="btn danger small">{{ icon('trash', 16) }}Remove</button></form>
+      <div class="bank-card">
+        <div><strong>•••• •••• •••• {{ card.last4 }}</strong><small>{{ card.card_holder }}, expires {{ card.expiry }}</small></div>
+        <form method="post" data-confirm="Remove this saved card?" data-yes="Remove card">{{ csrf() }}<input type="hidden" name="section" value="remove_card"><button class="btn danger small">{{ icon('trash', 16) }}Remove</button></form>
       </div>
       <p class="muted">Saving a new card replaces this one.</p>
     {% else %}<p class="muted">No saved card. Charging sessions are paid automatically with your saved card.</p>{% endif %}
@@ -42,11 +42,11 @@
         <div class="field"><label for="expiry">Expiry (MM/YY)</label><input id="expiry" name="expiry" type="text" autocomplete="cc-exp" placeholder="08/29" value="{{ form.get('expiry') if section == 'card' }}"{{ invalid('expiry') }}>{{ field_error('expiry') }}</div>
       </div>
       <div class="notice warn">{{ icon('alert', 18) }}<div><strong>Demo payments: do not enter a real card.</strong> Use 4242 4242 4242 4242 with any future expiry. A number ending in 0000 is always declined. Only the last 4 digits are stored.</div></div>
-      <button class="btn green">{{ icon('credit-card', 18) }}Save card</button>
+      <button class="btn">Save card</button>
     </form>
   </div>
   <form class="card" method="post" novalidate>{{ csrf() }}<input type="hidden" name="section" value="password">
-    <h2>{{ icon('shield', 20) }} Change password</h2>
+    <h2>Password</h2>
     <div class="field"><label for="current">Current password</label><input id="current" name="current" type="password" autocomplete="current-password"{{ invalid('current') }}>{{ field_error('current') }}</div>
     <div class="form-row">
       <div class="field"><label for="new">New password</label><input id="new" name="new" type="password" autocomplete="new-password"{{ invalid('new') }}>{{ field_error('new') }}</div>

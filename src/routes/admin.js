@@ -8,6 +8,7 @@ import * as iot from "../services/iot.js";
 import * as map from "../services/map.js";
 import * as reports from "../services/reports.js";
 import * as reservations from "../services/reservations.js";
+import * as reviews from "../services/reviews.js";
 import * as sessions from "../services/sessions.js";
 import * as stations from "../services/stations.js";
 import { CHARGER_STATUSES, CONNECTOR_TYPES, CURRENT_TYPES, ServiceError } from "../validation.js";
@@ -33,6 +34,7 @@ function showStation(ctx, id, { form = NO_FORM, add = NO_FORM, status = 200 } = 
     st: stations.getStation(ctx, id), form, add, chargers: stations.listChargers(ctx, id),
     districts: DISTRICTS, connectors: CONNECTOR_TYPES, currents: CURRENT_TYPES,
     history: stations.auditHistory(ctx, { type: "station", id, perPage: 8 }).items,
+    summary: reviews.summary(ctx, id),
   }, status);
 }
 
@@ -48,10 +50,16 @@ function showCharger(ctx, id, form = NO_FORM, status = 200) {
 /** A form can send the page to go back to, for example the list of flagged chargers. */
 const goBack = (ctx, name, params) => ctx.redirect(safePath(ctx.form.get("next")) ?? name, params);
 
+/** After a restore or a reset the accounts are different rows, so the administrator is set up and logged in again. */
+function loginAgain(ctx) {
+  accounts.syncAdmin(ctx);
+  ctx.login(ctx.db.get("SELECT * FROM users WHERE role = 'admin' ORDER BY id LIMIT 1"));
+}
+
 const oneOf = (value, options) => (options.includes(value) ? value : null);
 
 export default {
-  "admin.dashboard": admin({ GET: (ctx) => ctx.render("admin/dashboard.html", { d: reports.dashboard(ctx) }) }),
+  "admin.dashboard": admin({ GET: (ctx) => ctx.render("admin/dashboard.html", { d: reports.dashboard(ctx), reviews: reviews.totals(ctx) }) }),
 
   // ---------------------------------------------------------------- world map: place, move and remove points
   "admin.world_map": admin({
@@ -253,6 +261,25 @@ export default {
     },
   }),
 
+  // ---------------------------------------------------------------- reviews
+  "admin.reviews": admin({
+    GET(ctx) {
+      const hidden = ctx.query.get("show") === "hidden";
+      return ctx.render("admin/reviews.html",
+        { hidden, totals: reviews.totals(ctx), reviews: reviews.listAll(ctx, { hidden, page: ctx.page() }) });
+    },
+  }),
+  "admin.review_visibility": admin({
+    POST(ctx, { review_id }) {
+      const hidden = ctx.form.get("hidden") === "1";
+      attempt(ctx, () => {
+        reviews.setHidden(ctx, review_id, hidden, ctx.user.id);
+        return hidden ? "Review hidden. It no longer counts in the station's rating." : "Review is visible again.";
+      });
+      return goBack(ctx, "admin.reviews");
+    },
+  }),
+
   // ---------------------------------------------------------------- sensor feed and backup
   "admin.iot": admin({
     GET: (ctx) => ctx.render("admin/iot.html",
@@ -271,6 +298,7 @@ export default {
   "admin.backup_restore": admin({
     POST(ctx, { name }) {
       backups.restore(ctx, name);
+      loginAgain(ctx);
       ctx.flash(`Everything is back to the way it was in ${name}.`, "success");
       return ctx.redirect("admin.backup");
     },
@@ -278,7 +306,7 @@ export default {
   "admin.backup_reset": admin({
     POST(ctx) {
       resetDemoData(ctx);
-      ctx.login(ctx.db.get("SELECT * FROM users WHERE role = 'admin'")); // the accounts are new as well
+      loginAgain(ctx);
       ctx.flash("The demo data is fresh again.", "success");
       return ctx.redirect("admin.backup");
     },

@@ -6,9 +6,11 @@ import { coordsText, navigateUrl } from "../services/map.js";
 import * as notifications from "../services/notifications.js";
 import * as payments from "../services/payments.js";
 import * as reservations from "../services/reservations.js";
+import * as reviews from "../services/reviews.js";
 import { bookableChargers, search } from "../services/search.js";
 import * as sessions from "../services/sessions.js";
 import * as stations from "../services/stations.js";
+import { urlFor } from "../urls.js";
 import { CONNECTOR_TYPES } from "../validation.js";
 
 const INPUT_FORMAT = "%Y-%m-%dT%H:%M"; // the format of a date and time field in a form
@@ -22,7 +24,8 @@ const defaultStart = (ctx) =>
 function showReserve(ctx, form, status) {
   const vehicle = accounts.getVehicle(ctx, ctx.user.id);
   const chargers = bookableChargers(ctx);
-  const selected = chargers.find((c) => c.id === Number(form.get("charger_id"))) ?? chargers[0] ?? null;
+  const selected = chargers.find((c) => c.id === Number(form.get("charger_id"))) 
+    ?? chargers.find((c) => c.connector_type === vehicle?.connector_type) ?? chargers[0] ?? null;
   const duration = form.get("duration") ?? "60";
   const energy = selected ? Math.min(selected.power_kw * (Number(duration) || 0) / 60, vehicle?.battery_kwh ?? Infinity) : 0;
   return ctx.render("driver/reserve.html", {
@@ -70,9 +73,30 @@ const PROFILE_FORMS = {
   },
   password(ctx, form) {
     accounts.changePassword(ctx, ctx.user.id, form);
+    ctx.login(accounts.activeUser(ctx, ctx.user.id)); // stay logged in here, other devices are logged out
     ctx.flash("Password changed.", "success");
   },
 };
+
+/** The station page is open to everyone, so visitors can read the reviews before they register. */
+function showStation(ctx, stationId, status) {
+  const st = stations.getStation(ctx, stationId);
+  if (!st.is_active) ctx.abort(404);
+  if (ctx.user?.role === "admin") return ctx.redirect("admin.station_detail", { station_id: stationId });
+  const chargers = stations.listChargers(ctx, stationId);
+  return ctx.render("driver/station.html", {
+    st, chargers, free: chargers.filter((c) => !c.flagged && c.status === "Available").length, form: ctx.form,
+    vehicle: ctx.user && accounts.getVehicle(ctx, ctx.user.id),
+    coords: coordsText(st.latitude, st.longitude).replace(",", ", "),
+    navigate_url: navigateUrl(st.latitude, st.longitude),
+    summary: reviews.summary(ctx, stationId), reviews: reviews.forStation(ctx, stationId, ctx.page()),
+    own: ctx.user && reviews.own(ctx, ctx.user.id, stationId),
+    can_review: ctx.user && reviews.canReview(ctx, ctx.user.id, stationId),
+    max_comment: reviews.MAX_COMMENT,
+  }, status);
+}
+
+const toReviews = (ctx, stationId) => ctx.redirect(`${urlFor("driver.station", { station_id: stationId })}#reviews`);
 
 export default {
   "driver.world_map": {
@@ -93,6 +117,7 @@ export default {
         vehicle: accounts.getVehicle(ctx, userId),
         card: payments.getCard(ctx, userId),
         stats: sessions.stats(ctx, userId),
+        to_review: reviews.nextToReview(ctx, userId),
         notifications: notifications.inbox(ctx, userId, 1, 4).items,
       });
     },
@@ -106,7 +131,7 @@ export default {
         connector: ctx.query.get("connector") ?? vehicle?.connector_type ?? "",
         max_price: ctx.query.get("max_price") ?? "",
         available: ctx.query.get("available") === "1",
-        sort: ctx.query.get("sort") === "price" ? "price" : "distance",
+        sort: ["price", "rating"].includes(ctx.query.get("sort")) ? ctx.query.get("sort") : "distance",
       };
       let results = [];
       let status = 200;
@@ -196,11 +221,13 @@ export default {
       const s = sessions.get(ctx, session_id, ctx.user.id);
       const start = parse(s.start_time);
       const elapsed = ctx.now() - start;
-      const progress = Math.round(100 * elapsed / Math.max(1, parse(s.res_end) - start));
+      const window = Math.max(1, parse(s.res_end) - start);
+      const progress = Math.round(100 * elapsed / window);
       return ctx.render("driver/session.html", {
-        s, elapsed: elapsed / 1000, progress: Math.min(100, Math.max(3, progress)),
+        s, elapsed: elapsed / 1000, window: window / 1000, progress: Math.min(100, Math.max(3, progress)),
         estimate: sessions.energyFor(s.power_kw, start, ctx.now()),
         payments: payments.forSession(ctx, session_id), card: payments.getCard(ctx, ctx.user.id),
+        review: reviews.own(ctx, ctx.user.id, s.station_id),
       });
     },
   }),
@@ -270,15 +297,29 @@ export default {
     },
   }),
 
-  "driver.station": driver({
-    GET(ctx, { station_id }) {
-      const st = stations.getStation(ctx, station_id);
-      if (!st.is_active) ctx.abort(404);
-      return ctx.render("driver/station.html", {
-        st, chargers: stations.listChargers(ctx, station_id),
-        coords: coordsText(st.latitude, st.longitude).replace(",", ", "),
-        navigate_url: navigateUrl(st.latitude, st.longitude),
-      });
+  "driver.station": { GET: (ctx, { station_id }) => showStation(ctx, station_id) },
+  "driver.review": driver({
+    POST(ctx, { station_id }) {
+      try {
+        const result = reviews.save(ctx, ctx.user.id, station_id, ctx.form);
+        ctx.flash(result === "added" ? "Thank you! Your review is on the station page." : "Your review was updated.", "success");
+        return toReviews(ctx, station_id);
+      } catch (error) {
+        if (error.code === 404) throw error;
+        ctx.fail(error);
+        return showStation(ctx, station_id, 400);
+      }
+    },
+  }),
+  "driver.review_delete": driver({
+    POST(ctx, { station_id }) {
+      try {
+        reviews.remove(ctx, ctx.user.id, station_id);
+        ctx.flash("Your review was deleted.", "success");
+      } catch (error) {
+        ctx.fail(error);
+      }
+      return toReviews(ctx, station_id);
     },
   }),
 };

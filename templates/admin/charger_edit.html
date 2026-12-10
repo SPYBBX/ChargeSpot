@@ -4,8 +4,8 @@
 {% block title %}Charger {{ ch.code }}{% endblock %}
 {% block content %}
 <div class="page-head"><div><h1>Charger {{ ch.code }} {{ charger_badges(ch) }}</h1>
-  <p><a href="{{ url_for('admin.station_detail', station_id=ch.station_id) }}">{{ ch.station_name }}</a> · last update {{ ch.updated_at|dt }}</p></div>
-  <form method="post" action="{{ url_for('admin.charger_delete', charger_id=ch.id) }}" data-confirm="Delete this charger? Chargers with history are archived instead.">{{ csrf() }}<button class="btn danger">{{ icon('trash', 18) }}Delete charger</button></form></div>
+  <p><a href="{{ url_for('admin.station_detail', station_id=ch.station_id) }}">{{ ch.station_name }}</a>, last update {{ ch.updated_at|dt }}</p></div>
+  <form method="post" action="{{ url_for('admin.charger_delete', charger_id=ch.id) }}" data-yes="Delete charger" data-confirm="Delete this charger? Chargers with history are archived instead.">{{ csrf() }}<button class="btn danger">{{ icon('trash', 18) }}Delete charger</button></form></div>
 {% if ch.flagged %}<div class="flash error" role="status">{{ icon('flag', 18) }}<div><strong>Flagged:</strong> {{ ch.flag_reason }} — hidden from driver search until the flag is removed.</div></div>{% endif %}
 <div class="grid cols-2">
   <form class="card" method="post" novalidate>{{ csrf() }}
@@ -25,23 +25,23 @@
     <form class="card" method="post" action="{{ url_for('admin.charger_status', charger_id=ch.id) }}">{{ csrf() }}
       <h2>Status</h2>
       <div class="actions">
-        <label for="status" class="sr-only">New status</label><select id="status" name="status" style="max-width:240px">{% for s in statuses %}<option {{ 'selected' if s == ch.status }}>{{ s }}</option>{% endfor %}</select>
+        <label for="status" class="sr-only">New status</label><select id="status" name="status">{% for s in statuses %}<option {{ 'selected' if s == ch.status }}>{{ s }}</option>{% endfor %}</select>
         <button class="btn">Update status</button></div>
       <p class="hint">Setting Out of Service cancels upcoming reservations and notifies the drivers. Available is refused while a reservation is active.</p>
     </form>
     <form class="card" method="post" action="{{ url_for('admin.charger_flag', charger_id=ch.id) }}">{{ csrf() }}
       <h2>Maintenance flag</h2>
-      {% if ch.flagged %}<input type="hidden" name="action" value="unflag"><p>Reason: <strong>{{ ch.flag_reason }}</strong></p><button class="btn green">{{ icon('check', 18) }}Remove flag</button>
+      {% if ch.flagged %}<input type="hidden" name="action" value="unflag"><p>Reason: <strong>{{ ch.flag_reason }}</strong></p><button class="btn">{{ icon('check', 18) }}Remove flag</button>
       {% else %}<div class="field"><label for="reason">Flag reason</label><input id="reason" name="reason" type="text" maxlength="200" placeholder="e.g. Cable damaged"{{ invalid('reason') }}>{{ field_error('reason') }}</div>
         <button class="btn danger">{{ icon('flag', 18) }}Flag charger</button>{% endif %}
     </form>
   </div>
 </div>
-<div class="grid cols-2 mb" style="margin-top:var(--sp-4)">
+<div class="grid cols-2">
   <div class="card"><h2>Active reservations</h2><div class="table-wrap"><table><tbody>
     {% for r in upcoming %}<tr><td>#{{ r.id }}</td><td>{{ r.driver_name }}</td><td>{{ r.start_time|dt }} · {{ r.duration_min }} min</td><td>{{ badge(r.status) }}</td></tr>
     {% else %}<tr><td class="empty">None.</td></tr>{% endfor %}</tbody></table></div>
-    <h3 style="margin-top:var(--sp-4)">Recent sessions</h3><div class="table-wrap"><table><tbody>
+    <h3>Recent sessions</h3><div class="table-wrap"><table><tbody>
     {% for s in sessions %}<tr><td>{{ s.start_time|dt }}</td><td>{{ s.driver_name }}</td><td class="num">{{ s.energy_kwh|num(2) }} kWh</td><td class="num">{{ s.cost|money }}</td></tr>
     {% else %}<tr><td class="empty">None.</td></tr>{% endfor %}</tbody></table></div></div>
   <div class="card"><h2>Change history</h2>{% set rows = history %}{% include "admin/_audit_table.html" %}</div>

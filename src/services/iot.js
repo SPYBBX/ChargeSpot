@@ -10,7 +10,7 @@ const digest = (text) => createHash("sha256").update(String(text ?? "")).digest(
 /** Applies a status reported by a charger. A sensor can never set a charger to Available while it is
  *  reserved or in use: such a report is saved in the feed and ignored. */
 export function reportStatus(app, { chargerId, status, apiKey }) {
-  if (!timingSafeEqual(digest(apiKey), digest(app.config.iotApiKey))) {
+  if (!app.config.iotApiKey || !timingSafeEqual(digest(apiKey), digest(app.config.iotApiKey))) {
     throw new ServiceError("Invalid or missing API key.", { code: 401 });
   }
   const id = v.number(chargerId, "charger_id", { integer: true });

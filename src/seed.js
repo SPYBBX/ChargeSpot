@@ -1,7 +1,7 @@
 // Demo data: stations, chargers, demo accounts and about 3 weeks of history.
 //   "base" -> 6 Riyadh stations, the administrator and 2 drivers (used by the automated tests)
 //   "demo" -> base + 8 stations in other cities, 7 more drivers, 21 days of bookings, payments and sensor reports
-import { DAY, HOUR, MINUTE, add, format, startOfDay, toStr, weekday } from "./dates.js";
+import { DAY, HOUR, MINUTE, add, format, parse, startOfDay, toStr, weekday } from "./dates.js";
 import { clearTables } from "./services/backups.js";
 import { coordsText } from "./services/map.js";
 import { hashPassword } from "./services/passwords.js";
@@ -90,6 +90,16 @@ function randomSource(seed) {
   };
 }
 
+// Comments for the demo reviews, by number of stars. "" is a rating without a comment.
+const REVIEW_COMMENTS = {
+  5: ["Fast and easy. The charger was ready when I arrived.", "Easy to find from the map and good lighting at night.",
+    "Best charger near my work. Never had to wait.", "Checked in on my phone and it started right away.", ""],
+  4: ["Good station. Parking is a bit tight for a big car.", "Works well, but it gets busy on Thursday evening.",
+    "Good price. I wish there was a cafe closer.", ""],
+  3: ["Charging is fine, but the cable is short.", "It was slower than I expected, but it finished on time."],
+  2: ["One of the chargers was out of service and I had to move my car."],
+};
+
 class Seeder {
   constructor(app) {
     this.db = app.db;
@@ -97,7 +107,6 @@ class Seeder {
     this.random = randomSource(1350);
     this.start = add(this.now, -22 * DAY);
     this.driverPassword = hashPassword("Driver@123");
-    this.adminPassword = hashPassword(app.config.adminPassword);
     this.drivers = [];
     this.chargers = [];
   }
@@ -111,7 +120,7 @@ class Seeder {
 
   user(role, email, name, phone, createdAt, isActive = 1) {
     return this.insert("users", {
-      email, password_hash: role === "admin" ? this.adminPassword : this.driverPassword, role, name, phone,
+      email, password_hash: role === "admin" ? "" : this.driverPassword, role, name, phone, // admin: see syncAdmin
       is_active: isActive, created_at: createdAt,
     });
   }
@@ -247,6 +256,24 @@ class Seeder {
     }
   }
 
+  /** Drivers review most of the stations where they charged. The first driver still has some left to review. */
+  reviews() {
+    const random = randomSource(2026);
+    const charged = this.db.all(`SELECT r.user_id, c.station_id, MAX(r.end_time) AS last_visit, COUNT(*) AS visits
+      FROM reservations r JOIN chargers c ON c.id = r.charger_id
+      WHERE r.status = 'Completed' GROUP BY r.user_id, c.station_id ORDER BY r.user_id, c.station_id`);
+    const unused = Object.fromEntries(Object.entries(REVIEW_COMMENTS).map(([stars, list]) => [stars, [...list]]));
+    for (const { user_id, station_id, last_visit } of charged) {
+      if (random.next() < (user_id === this.drivers[0].id ? 0.6 : 0.2)) continue;
+      const rating = Number(random.pickWeighted({ 5: 10, 4: 7, 3: 2, 2: 1 }));
+      if (!unused[rating].length) unused[rating] = [...REVIEW_COMMENTS[rating]];
+      const [comment] = unused[rating].splice(random.int(0, unused[rating].length - 1), 1);
+      const visit = parse(last_visit);
+      const at = add(visit, Math.min(20 * HOUR, this.now - visit) * random.between(0.1, 0.9));
+      this.insert("reviews", { station_id, user_id, rating, comment, created_at: at, updated_at: at });
+    }
+  }
+
   /** A few older admin changes and sensor reports, so the history pages are not empty. */
   adminChanges() {
     const id = (code) => this.chargers.find((c) => c.code === code).id;
@@ -272,7 +299,7 @@ class Seeder {
 
   run(mode) {
     const demo = mode === "demo";
-    this.adminId = this.user("admin", "admin@chargespot.sa", "ChargeSpot Admin", "+966 11 000 1350",
+    this.adminId = this.user("admin", "admin@chargespot.invalid", "ChargeSpot Admin", "+966 11 000 1350",
       add(this.start, -30 * DAY));
     // In "base" Sara has no saved card: the tests use her for the "no payment method" case.
     DRIVERS.forEach((d, i) => this.driver(d, add(this.start, -20 * DAY), demo || i === 0));
@@ -282,6 +309,7 @@ class Seeder {
     this.user("driver", "yousef@chargespot.sa", "Yousef Al-Anazi", "+966 57 404 0404", this.start, 0);
     this.bookings();
     this.chargerStatus();
+    this.reviews();
     this.adminChanges();
     OTHER_STATIONS.forEach((s) => this.station(s, add(this.now, -2 * DAY)));
   }

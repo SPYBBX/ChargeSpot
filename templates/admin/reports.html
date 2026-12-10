@@ -3,17 +3,17 @@
 {% from "macros.html" import bar_chart %}
 {% block title %}Reports{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Usage &amp; revenue reports</h1><p>{{ rep.period|capitalize }} report · {{ rep.from|dt('%d %b %Y') }} – {{ rep.to|dt('%d %b %Y') }}</p></div>
+<div class="page-head"><div><h1>Usage &amp; revenue reports</h1><p>{{ rep.period|capitalize }} report, {{ rep.from|dt('%d %b %Y') }} – {{ rep.to|dt('%d %b %Y') }}</p></div>
   <div class="actions">
-    {% for p in periods %}<a class="btn small {{ '' if rep.period == p else 'outline' }}" href="{{ url_for('admin.reports', period=p) }}" {% if rep.period == p %}aria-current="page"{% endif %}>{{ p|capitalize }}</a>{% endfor %}
-    <a class="btn small green" href="{{ url_for('admin.reports_csv', period=rep.period) }}">{{ icon('download', 16) }}Download CSV</a></div></div>
-<div class="grid cols-4 mb" >
-  <div class="card stat"><div class="label">Revenue</div><div class="value">{{ rep.totals.revenue|money }}</div></div>
-  <div class="card stat green"><div class="label">Sessions</div><div class="value">{{ rep.totals.sessions }}</div></div>
-  <div class="card stat"><div class="label">Energy delivered</div><div class="value">{{ rep.totals.energy_kwh|num(1) }} kWh</div></div>
-  <div class="card stat green"><div class="label">Cancellations</div><div class="value">{{ rep.totals.cancellations }}</div><div class="sub">of {{ rep.totals.reservations }} reservations</div></div>
-</div>
-<div class="card mb"><h2>Revenue per {{ 'day' if rep.period == 'daily' else ('week' if rep.period == 'weekly' else 'month') }} (SAR)</h2>{{ bar_chart(chart, 'SAR ', 'var(--series-1)', 300, 'Revenue per period', 1200) }}</div>
+    {% for p in periods %}<a class="btn small {{ 'on' if rep.period == p }} outline" href="{{ url_for('admin.reports', period=p) }}" {% if rep.period == p %}aria-current="page"{% endif %}>{{ p|capitalize }}</a>{% endfor %}
+    <a class="btn small" href="{{ url_for('admin.reports_csv', period=rep.period) }}">{{ icon('download', 16) }}Download CSV</a></div></div>
+<dl class="stat-strip">
+  <div><dt>Revenue</dt><dd><small>SAR</small> <span data-count>{{ rep.totals.revenue|num(2) }}</span></dd></div>
+  <div><dt>Charges</dt><dd data-count>{{ rep.totals.sessions }}</dd></div>
+  <div><dt>Energy</dt><dd><span data-count>{{ rep.totals.energy_kwh|num(1) }}</span> <small>kWh</small></dd></div>
+  <div><dt>Cancellations</dt><dd><span data-count>{{ rep.totals.cancellations }}</span> <small>of {{ rep.totals.reservations }}</small></dd></div>
+</dl>
+<div class="card"><h2>Revenue per {{ 'day' if rep.period == 'daily' else ('week' if rep.period == 'weekly' else 'month') }} (SAR)</h2>{{ bar_chart(chart, 'SAR ', 'var(--series-1)', 300, 'Revenue per period', 1200) }}</div>
 <div class="grid side">
   <div class="card"><h2>{{ rep.period|capitalize }} breakdown</h2>
     <div class="table-wrap"><table><thead><tr><th>Period</th><th class="num">Sessions</th><th class="num">Energy (kWh)</th><th class="num">Revenue</th><th class="num">Failed pay.</th><th class="num">Reservations</th><th class="num">Cancelled</th></tr></thead><tbody>
@@ -23,6 +23,6 @@
   <div class="card"><h2>Station performance (30 days)</h2>
     <div class="table-wrap"><table><thead><tr><th>Station</th><th class="num">Sessions</th><th class="num">kWh</th><th class="num">Revenue</th></tr></thead><tbody>
     {% for s in perf %}<tr><td>{{ s.name }}</td><td class="num">{{ s.sessions }}</td><td class="num">{{ s.energy|num(0) }}</td><td class="num">{{ s.revenue|money }}</td></tr>{% endfor %}</tbody></table></div>
-    <p class="muted" style="font-size:.85rem;margin-top:.6rem">Average energy per session and utilization per charger are on the <a href="{{ url_for('admin.analytics') }}">Analytics</a> page.</p></div>
+    <p class="muted">Average energy per session and utilization per charger are on the <a href="{{ url_for('admin.analytics') }}">Analytics</a> page.</p></div>
 </div>
 {% endblock %}

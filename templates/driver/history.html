@@ -2,19 +2,18 @@
 {% from "macros.html" import badge, pagination %}{% from "icons.html" import icon %}
 {% block title %}History{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>My history</h1><p>Reservations, charging sessions and payments.</p></div></div>
-<div class="grid cols-3 mb">
-  <div class="card stat"><div class="label">Completed sessions</div><div class="value">{{ stats.sessions }}</div></div>
-  <div class="card stat green"><div class="label">Energy charged</div><div class="value">{{ stats.energy|num(1) }} kWh</div></div>
-  <div class="card stat"><div class="label">Total paid</div><div class="value">{{ stats.spent|money }}</div></div>
-</div>
+<div class="page-head"><div><h1>My bookings</h1></div><a class="btn" href="{{ url_for('driver.reserve') }}">{{ icon('plus', 18) }}New reservation</a></div>
+<dl class="stat-strip three">
+  <div><dt>Charges</dt><dd data-count>{{ stats.sessions }}</dd></div>
+  <div><dt>Energy</dt><dd><span data-count>{{ stats.energy|num(1) }}</span> <small>kWh</small></dd></div>
+  <div><dt>Paid</dt><dd><small>SAR</small> <span data-count>{{ stats.spent|num(2) }}</span></dd></div>
+</dl>
 <div class="card">
   <nav class="tabs" aria-label="History sections">
-    <a href="{{ url_for('driver.history', tab='reservations') }}" class="{{ 'active' if tab == 'reservations' }}">{{ icon('calendar', 16) }}Reservations ({{ data.reservations.total }})</a>
-    <a href="{{ url_for('driver.history', tab='sessions') }}" class="{{ 'active' if tab == 'sessions' }}">{{ icon('battery-charging', 16) }}Charging sessions ({{ data.sessions.total }})</a>
-    <a href="{{ url_for('driver.history', tab='payments') }}" class="{{ 'active' if tab == 'payments' }}">{{ icon('credit-card', 16) }}Payments ({{ data.payments.total }})</a>
+    <a href="{{ url_for('driver.history', tab='reservations') }}" {% if tab == 'reservations' %}class="active" aria-current="page"{% endif %}>{{ icon('calendar', 16) }}Reservations ({{ data.reservations.total }})</a>
+    <a href="{{ url_for('driver.history', tab='sessions') }}" {% if tab == 'sessions' %}class="active" aria-current="page"{% endif %}>{{ icon('battery-charging', 16) }}Charges ({{ data.sessions.total }})</a>
+    <a href="{{ url_for('driver.history', tab='payments') }}" {% if tab == 'payments' %}class="active" aria-current="page"{% endif %}>{{ icon('credit-card', 16) }}Payments ({{ data.payments.total }})</a>
   </nav>
-  <div class="table-wrap">
   {% if tab == 'sessions' %}
     <div class="table-wrap"><table><thead><tr><th>#</th><th>Station / charger</th><th>Started</th><th>Stopped</th><th class="num">Energy</th><th class="num">Cost</th><th>Payment</th></tr></thead><tbody>
     {% for s in data.sessions['items'] %}<tr><td><a href="{{ url_for('driver.session_view', session_id=s.id) }}">{{ s.id }}</a></td>
@@ -36,6 +35,5 @@
     {% else %}<tr><td colspan="6" class="empty">No reservations yet.</td></tr>{% endfor %}</tbody></table></div>
     {{ pagination(data.reservations, 'driver.history', {'tab': 'reservations'}) }}
   {% endif %}
-  </div>
 </div>
 {% endblock %}

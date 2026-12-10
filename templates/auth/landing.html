@@ -1,29 +1,33 @@
 {% extends "base.html" %}
 {% from "icons.html" import icon %}
-{% block title %}Welcome{% endblock %}
+{% from "macros.html" import cells, rating %}
+{% block title %}Find and reserve EV chargers{% endblock %}
 {% block content %}
-<section class="hero mb">
-  <div>
-    <h1>Find, reserve and pay for EV charging</h1>
-    <p>ChargeSpot puts every charging point on a world map with live availability, sends you to Google Maps with
-       the exact coordinates, holds a compatible charger for the time you choose, and charges you only for the energy you use.</p>
-    <div class="actions" style="margin-top:var(--sp-4)">
-      <a class="btn green" href="{{ url_for('driver.world_map') }}">{{ icon('map', 18) }}Open the charging map</a>
-      <a class="btn outline" href="{{ url_for('auth.login') }}">{{ icon('log-in', 18) }}Driver login</a>
-      <a class="btn outline" href="{{ url_for('auth.register') }}">{{ icon('user', 18) }}Create a driver account</a>
-      <a class="btn outline" href="{{ url_for('auth.admin_login') }}">{{ icon('shield', 18) }}Administrator login</a>
+<section class="hero">
+  <div class="hero-copy">
+    <h1><span>Find a free charger.</span> <span>Reserve it.</span> <span>Plug in.</span></h1>
+    <p>See every ChargeSpot station on one map, hold the charger that fits your car, and pay only for the energy you use.</p>
+    <div class="actions">
+      <a class="btn large" href="{{ url_for('driver.world_map') }}">{{ icon('map', 20) }}Open the charging map</a>
+      <a class="btn large outline" href="{{ url_for('auth.register') }}">Create an account</a>
     </div>
   </div>
-  <div class="facts" aria-label="Network facts">
-    <div class="fact">{{ icon('map', 22) }}AC and DC charging points on a world map</div>
-    <div class="fact">{{ icon('navigation', 22) }}One click to Google Maps directions</div>
-    <div class="fact">{{ icon('plug', 22) }}Type 2, CCS2, CHAdeMO and GB/T connectors</div>
-    <div class="fact">{{ icon('credit-card', 22) }}Transparent price per kWh, shown before you book</div>
+  <div class="battery" aria-labelledby="free-now">
+    <p id="free-now"><strong>{{ network.free }}</strong> of {{ network.chargers|length }} chargers are free right now</p>
+    {{ cells(network.chargers, network.free, 'big') }}
+    <ul class="key"><li><i class="available"></i>Free</li><li><i class="reserved"></i>Reserved</li><li><i class="occupied"></i>Charging</li><li><i class="out-of-service"></i>Out of service</li></ul>
+    <ul class="top-list">
+      {% for p in network.top %}
+      <li><a href="{{ url_for('driver.station', station_id=p.id) }}"><span><strong>{{ p.name }}</strong><small>{{ p.district }}</small></span>
+        {{ rating(p.rating, p.review_count) }}{{ icon('chevron-right', 18) }}</a></li>
+      {% endfor %}
+    </ul>
   </div>
 </section>
-<div class="grid cols-3">
-  <div class="card feature"><h3>{{ icon('search', 20) }}Search &amp; filter</h3><p class="muted">By distance from your district, connector type, price per kWh and live availability.</p></div>
-  <div class="card feature"><h3>{{ icon('calendar', 20) }}Reserve a time window</h3><p class="muted">Hold a compatible charger for 30–240 minutes. Check in from 15 minutes before to 15 minutes after the start.</p></div>
-  <div class="card feature"><h3>{{ icon('battery-charging', 20) }}Pay per kWh</h3><p class="muted">Cost = energy delivered × price per kWh, charged to your saved card with instant confirmation.</p></div>
-</div>
+
+<section class="steps" aria-label="How it works">
+  <div><h2>1. Find</h2><p>Filter by connector, price and distance, read what other drivers say, and get directions in Google Maps.</p></div>
+  <div><h2>2. Reserve</h2><p>Hold a charger for 30 to 240 minutes. Booking is free and you can change or cancel it before check-in.</p></div>
+  <div><h2>3. Charge</h2><p>Check in on your phone, plug in and stop when you are done. Cost is energy × price per kWh.</p></div>
+</section>
 {% endblock %}

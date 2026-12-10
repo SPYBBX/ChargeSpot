@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% from "macros.html" import csrf, pagination, stars %}
+{% block title %}Reviews{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Reviews</h1><p>Hide a review that is insulting or not about the station. Hidden reviews do not count in the rating.</p></div>
+  <nav class="tabs pills" aria-label="Filter"><a href="{{ url_for('admin.reviews') }}" {% if not hidden %}class="active" aria-current="page"{% endif %}>All ({{ totals.count }})</a>
+    <a href="{{ url_for('admin.reviews', show='hidden') }}" {% if hidden %}class="active" aria-current="page"{% endif %}>Hidden ({{ totals.hidden }})</a></nav></div>
+<ul class="review-list admin-reviews">
+  {% for r in reviews['items'] %}
+  <li class="{{ 'is-hidden' if r.is_hidden }}">
+    <div class="review-head"><div><strong><a href="{{ url_for('admin.station_detail', station_id=r.station_id) }}">{{ r.station_name }}</a></strong>
+      <small class="muted">{{ r.name }} ({{ r.email }}), {{ r.updated_at|dt }}</small></div>{{ stars(r.rating, 16) }}</div>
+    <div class="review-body"><p>{{ r.comment or 'No comment.' }}</p>
+      <form class="inline" method="post" action="{{ url_for('admin.review_visibility', review_id=r.id) }}">{{ csrf() }}<input type="hidden" name="hidden" value="{{ 0 if r.is_hidden else 1 }}"><input type="hidden" name="next" value="{{ full_path }}">
+        <button class="btn outline small">{{ icon('eye' if r.is_hidden else 'eye-off', 16) }}{{ 'Show again' if r.is_hidden else 'Hide' }}</button></form></div></li>
+  {% else %}<li class="empty">{{ 'No hidden reviews.' if hidden else 'No reviews yet.' }}</li>{% endfor %}
+</ul>
+{{ pagination(reviews, 'admin.reviews', {'show': 'hidden' if hidden else None}) }}
+{% endblock %}

@@ -28,11 +28,11 @@
     pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',
     plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
-    login: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/>'
+    star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>'
   };
-  function svg(name, size) {
+  function svg(name, size, cls) {
     size = size || 18;
-    return '<svg class="icon" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    return '<svg class="icon ' + (cls || "") + '" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
       'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[name] + "</svg>";
   }
   function esc(s) {
@@ -59,6 +59,10 @@
   function kindLabel(p) { return p.kind === "AC+DC" ? "AC·DC" : p.kind === "none" ? "—" : p.kind; }
   function kindTags(p) {
     return (p.current_types || []).map(function (k) { return '<span class="lg-tag">' + k + "</span>"; }).join("");
+  }
+  function ratingText(p) {
+    if (!p.review_count) return "";
+    return '<span class="rating">' + svg("star", 14, "full") + "<strong>" + p.rating.toFixed(1) + "</strong> (" + p.review_count + ")</span>";
   }
   function api(url, data) {
     return fetch(url, {
@@ -105,7 +109,7 @@
     var geo = topojson.feature(topo, topo.objects.countries);
     L.geoJSON(geo, {
       pane: "offline", renderer: landRenderer, interactive: false,
-      style: { color: "#9FB4BC", weight: 0.8, fillColor: "#F7F5EE", fillOpacity: 1 }
+      style: { color: "#33453A", weight: 0.8, fillColor: "#151E18", fillOpacity: 1 }
     }).addTo(map);
   }).catch(function () { /* offline layer is optional */ });
 
@@ -139,7 +143,7 @@
   fetch(STATIC + "data/cities.json").then(function (r) { return r.json(); }).then(function (d) { cities = d; drawCities(); }).catch(function () {});
 
   var OSM = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
-  var streets = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: OSM });
+  var streets = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: OSM, className: "street-tiles" });
   var satellite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
     maxZoom: 19, attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics"
   });
@@ -225,7 +229,7 @@
         if (selectedId && !byId[selectedId]) closeDetail();
         else if (selectedId && !moving && !confirmingRemove) renderDetail(byId[selectedId]);
         renderList();
-        document.getElementById("updated").textContent = points.length + " charging points on the map · updated " +
+        document.getElementById("updated").textContent = points.length + " charging points, updated " +
           new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
         if (firstLoad) {
           firstLoad = false;
@@ -262,8 +266,8 @@
     listEl.innerHTML = inView.slice(0, 60).map(function (p) {
       return '<li><button type="button" class="point-item' + (p.id === selectedId ? " on" : "") + '" data-id="' + p.id + '">' +
         '<span class="pi-pin ' + p.status + '">' + svg(statusGlyph(p.status), 14) + "</span>" +
-        '<span class="pi-main"><span class="pi-name">' + esc(p.name) + '</span><span class="pi-sub">' + esc(p.district) +
-        (me ? " · " + fmtKm(p._d) : "") + "</span>" +
+        '<span class="pi-main"><span class="pi-name">' + esc(p.name) + '</span><span class="pi-sub"><span>' + esc(p.district) + "</span>" +
+        (me ? "<span>" + fmtKm(p._d) + "</span>" : "") + ratingText(p) + "</span>" +
         '<span class="pi-meta">' + kindTags(p) + '<span class="pi-status ' + p.status + '">' + statusText(p) + "</span>" +
         (p.min_price != null ? '<span class="pi-price">from ' + money(p.min_price) + "</span>" : "") + "</span></span></button></li>";
     }).join("");
@@ -285,13 +289,13 @@
         var cls = c.status.toLowerCase().replace(/ /g, "-");
         return "<tr><td><strong>" + esc(c.code) + '</strong></td><td><span class="lg-tag">' + c.current_type + "</span> " + esc(c.connector_type) +
           '</td><td class="num">' + Number(c.power_kw).toFixed(0) + ' kW</td><td class="num">' + Number(c.price_per_kwh).toFixed(2) +
-          '</td><td><span class="badge ' + cls + '">' + esc(c.status) + (c.flagged ? " · flagged" : "") + "</span></td></tr>";
+          '</td><td><span class="badge ' + cls + '">' + esc(c.status) + (c.flagged ? ", flagged" : "") + "</span></td></tr>";
       }).join("") + "</tbody></table>";
   }
 
   function renderDetail(p) {
     if (!p) return;
-    var nav = '<a class="btn green" href="' + esc(p.navigate_url) + '" target="_blank" rel="noopener">' + svg("navigation") + "Navigate with Google Maps</a>";
+    var nav = '<a class="btn" href="' + esc(p.navigate_url) + '" target="_blank" rel="noopener">' + svg("navigation") + "Navigate with Google Maps</a>";
     var actions;
     if (isAdmin) {
       actions = '<div class="actions">' +
@@ -301,13 +305,12 @@
         '<div class="pd-foot"><a class="small" href="' + esc(p.pin_url) + '" target="_blank" rel="noopener">Check this spot in Google Maps</a>' +
         '<button type="button" class="btn small danger" data-act="remove">' + svg("trash", 16) + "Remove</button></div>";
     } else {
-      var signedIn = root.dataset.signedIn === "1";
       var stationUrl = urlWithId(root.dataset.stationUrl, p.id);
       var reserve = p.status === "available" || p.status === "busy"
-        ? (signedIn
-          ? '<a class="btn outline" href="' + stationUrl + '">' + svg("calendar") + "Reserve a charger</a>"
-          : '<a class="btn outline" href="' + root.dataset.loginUrl + "?next=" + encodeURIComponent(stationUrl) + '">' + svg("login") + "Sign in to reserve</a>")
+        ? '<a class="btn outline" href="' + stationUrl + '">' + svg("calendar") + "Reserve a charger</a>"
         : "";
+      var reviews = '<a class="rating" href="' + stationUrl + '#reviews">' + (ratingText(p) ? svg("star", 15, "full") + "<strong>" + p.rating.toFixed(1) +
+        "</strong> " + p.review_count + (p.review_count === 1 ? " review" : " reviews") : "No reviews yet") + "</a>";
       var compat = "";
       var conn = root.dataset.connector;
       if (conn && p.connectors && p.connectors.length && p.connectors.indexOf(conn) < 0) {
@@ -319,7 +322,7 @@
       '<div class="panel-head"><h2 tabindex="-1" id="detail-title">' + esc(p.name) + "</h2>" +
       '<button type="button" class="icon-btn" data-act="close" aria-label="Close details">' + svg("x", 20) + "</button></div>" +
       '<p class="pd-status ' + p.status + '">' + svg(statusGlyph(p.status), 16) + statusText(p) + " " + kindTags(p) + "</p>" +
-      '<p class="small muted">' + esc(p.address) + " · " + esc(p.district) + "</p>" +
+      '<p class="small muted">' + esc(p.address) + ", " + esc(p.district) + "</p>" + (reviews || "") +
       '<div class="coords"><span>' + svg("pin", 16) + '<code id="pd-coords">' + fix6(p.latitude) + ", " + fix6(p.longitude) + "</code></span>" +
       '<button type="button" class="btn small outline" data-act="copy">' + svg("copy", 16) + "Copy</button></div>" +
       (isAdmin ? "" : actions) + chargerRows(p) + (isAdmin ? actions : "");
@@ -441,7 +444,7 @@
     navigator.geolocation.getCurrentPosition(function (pos) {
       me = [pos.coords.latitude, pos.coords.longitude];
       if (meMarker) map.removeLayer(meMarker);
-      meMarker = L.circleMarker(me, { radius: 8, color: "#fff", weight: 3, fillColor: "#1D4ED8", fillOpacity: 1 })
+      meMarker = L.circleMarker(me, { radius: 8, color: "#fff", weight: 3, fillColor: "#3B82F6", fillOpacity: 1 })
         .bindTooltip("You are here").addTo(map);
       map.setView(me, 13, { animate: !reduceMotion });
       toast("Points are now sorted by distance from you.", "ok");
@@ -562,7 +565,7 @@
       '<div class="panel-head"><h2 tabindex="-1" id="detail-title">Move “' + esc(p.name) + "”</h2></div>" +
       '<p class="hint-box">' + svg("move", 18) + "<span>Drag the pin on the map to the exact spot, then save.</span></p>" +
       '<div class="coords"><span>' + svg("pin", 16) + '<code id="mv-coords">' + fix6(p.latitude) + ", " + fix6(p.longitude) + "</code></span></div>" +
-      '<div class="actions"><button type="button" class="btn green" data-act="save-move">' + svg("check") + "Save new position</button>" +
+      '<div class="actions"><button type="button" class="btn" data-act="save-move">' + svg("check") + "Save new position</button>" +
       '<button type="button" class="btn outline" data-act="cancel-move">Cancel</button></div>';
     document.getElementById("detail-title").focus();
   }

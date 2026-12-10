@@ -1,23 +1,23 @@
 // Takes the pictures in docs/screenshots (1440 x 900) with the Microsoft Edge that is part of Windows.
 // It plays a demo on the local website: a driver books, charges and pays; the administrator manages stations.
 //
-//   npm run dev                          (in another window)
+//   npm run dev                          (in another window; needs the file .dev.vars)
 //   node tools/take-screenshots.mjs
 import { chromium } from "playwright-core";
 
+process.loadEnvFile(".dev.vars"); // the private administrator login and the sensor key of this computer
 const BASE = "http://localhost:8787";
 const OUT = "docs/screenshots";
 
 const browser = await chromium.launch({ channel: "msedge" });
 
 /** A new window with its own login. */
-async function openWindow() {
+async function openWindow(size = { width: 1440, height: 900 }) {
   const context = await browser.newContext({
-    viewport: { width: 1440, height: 900 }, locale: "en-GB",
+    viewport: size, locale: "en-GB",
     geolocation: { latitude: 24.7136, longitude: 46.6753 }, permissions: ["geolocation"],
   });
   const page = await context.newPage();
-  page.on("dialog", (dialog) => dialog.accept());
   const open = (path) => page.goto(BASE + path);
   const press = async (name) => {
     await page.getByRole("button", { name }).first().click();
@@ -25,8 +25,8 @@ async function openWindow() {
   };
   return {
     page, open, press,
-    async login(path, email, password) {
-      await open(path);
+    async login(email, password) {
+      await open("/login");
       await page.fill("#email", email);
       await page.fill("#password", password);
       await page.press("#password", "Enter");
@@ -34,7 +34,7 @@ async function openWindow() {
     },
     async shot(name) {
       await page.evaluate(() => document.activeElement?.blur());
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(1300); // animations are finished
       await page.screenshot({ path: `${OUT}/${name}.png` });
       console.log(name);
     },
@@ -55,20 +55,26 @@ async function openWindow() {
 
 // ------------------------------------------------------------------ start with fresh demo data
 const admin = await openWindow();
-await admin.login("/admin/login", "admin@chargespot.sa", "Admin@123");
+await admin.login(process.env.ADMIN_EMAIL, process.env.ADMIN_PASSWORD);
 await admin.open("/admin/backup");
 await admin.press("Reset demo data");
+await admin.page.click("#confirm-yes");
+await admin.page.waitForTimeout(3000);
 const chargerId = (code) => admin.page.evaluate(async (wanted) => {
   const { chargers } = await (await fetch("/api/chargers")).json();
   return chargers.find((c) => c.code === wanted).id;
 }, code);
 
 // ------------------------------------------------------------------ driver
+const visitor = await openWindow();
+await visitor.open("/");
+await visitor.shot("00-start-page");
+
 const driver = await openWindow();
 await driver.open("/login");
 await driver.page.fill("#email", "driver@chargespot.sa");
-await driver.shot("01-driver-login");
-await driver.login("/login", "driver@chargespot.sa", "Driver@123");
+await driver.shot("01-login");
+await driver.login("driver@chargespot.sa", "Driver@123");
 await driver.open("/search?district=Al+Olaya&connector=CCS2&sort=distance");
 await driver.shot("02-station-search");
 
@@ -91,6 +97,13 @@ await driver.shot("05-active-charging-session");
 await driver.page.fill("#energy_kwh", "38.6");
 await driver.press("Stop charging");
 await driver.shot("06-payment-session-summary");
+await driver.page.locator(".rate-card").click(); // the review after the charge
+await driver.page.waitForURL("**/stations/*");
+await driver.page.locator("label[for=star-5]").click();
+await driver.page.fill("#comment", "Quick check-in and the cable was long enough.");
+await driver.press("Post review");
+await driver.page.waitForTimeout(6500); // the message has gone
+await driver.shot("27-station-reviews");
 await driver.open("/history?tab=sessions");
 await driver.shot("07-driver-history");
 await driver.open("/notifications");
@@ -110,7 +123,10 @@ await admin.open("/admin/reports?period=daily");
 await admin.shot("12-admin-reports");
 await admin.open("/admin/analytics");
 await admin.shot("13-admin-analytics");
-await admin.open("/admin/users");
+await admin.open("/admin/reviews");
+await admin.page.locator("li", { hasText: "One of the chargers was out of service" }).getByRole("button", { name: "Hide" }).first().click();
+await admin.shot("28-admin-reviews");
+await admin.open("/admin/users?role=driver"); // the administrator's email stays private
 await admin.shot("14-admin-users");
 await admin.open("/admin/flagged");
 await admin.shot("15-admin-flagged-audit");
@@ -119,7 +135,7 @@ await admin.shot("15-admin-flagged-audit");
 for (const [code, status] of [["HT-03", "Occupied"], ["MQ-03", "Occupied"], ["KM-02", "Out of Service"],
   ["DW-02", "Occupied"], ["MQ-03", "Available"], ["TH-02", "Occupied"], ["HT-03", "Available"]]) {
   await admin.page.request.post(`${BASE}/api/iot/status`,
-    { data: { charger_id: await chargerId(code), status, api_key: "chargespot-iot-demo-key" } });
+    { data: { charger_id: await chargerId(code), status, api_key: process.env.IOT_API_KEY } });
   await admin.page.waitForTimeout(1100);
 }
 await admin.open("/admin/iot");
@@ -166,5 +182,21 @@ await admin.open("/admin/map");
 await admin.page.waitForTimeout(1500);
 await admin.page.evaluate(() => { window.ChargeSpotMap.setView([23.5, 47], 3, { animate: false }); });
 await admin.mapShot("26-admin-world-view");
+
+// ------------------------------------------------------------------ phone
+const phone = await openWindow({ width: 390, height: 844 });
+await phone.login("sara@chargespot.sa", "Driver@123");
+await phone.page.waitForTimeout(6500);
+const screens = [];
+for (const path of ["/home", "/map", "/search", "/stations/" + await phone.page.evaluate(async () =>
+  (await (await fetch("/api/map/points")).json()).points.find((p) => p.name.startsWith("Olaya")).id)]) {
+  await phone.open(path);
+  await phone.page.waitForTimeout(path === "/map" ? 4000 : 1300);
+  screens.push((await phone.page.screenshot()).toString("base64"));
+}
+const sheet = await openWindow({ width: 1640, height: 880 });
+await sheet.page.setContent(`<body style="margin:0;display:flex;gap:20px;padding:18px;background:#fff">${screens.map((s) =>
+  `<img style="width:386px;border-radius:22px" src="data:image/png;base64,${s}">`).join("")}</body>`);
+await sheet.shot("29-phone");
 
 await browser.close();

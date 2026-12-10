@@ -111,6 +111,19 @@ CREATE TABLE IF NOT EXISTS notifications (
     created_at TEXT    NOT NULL
 );
 
+-- One review per driver and station. The administrator can hide a review.
+CREATE TABLE IF NOT EXISTS reviews (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    station_id INTEGER NOT NULL REFERENCES stations(id) ON DELETE CASCADE,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    rating     INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    comment    TEXT    NOT NULL DEFAULT '',
+    is_hidden  INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT    NOT NULL,
+    updated_at TEXT    NOT NULL,
+    UNIQUE (station_id, user_id)
+);
+
 -- Station / charger history records (S17): who, what, when, old -> new.
 CREATE TABLE IF NOT EXISTS audit_log (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -146,6 +159,7 @@ CREATE INDEX IF NOT EXISTS idx_sessions_charger_time ON charging_sessions(charge
 CREATE INDEX IF NOT EXISTS idx_payments_created      ON payments(created_at);
 CREATE INDEX IF NOT EXISTS idx_payments_user         ON payments(user_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_user    ON notifications(user_id, is_read);
+CREATE INDEX IF NOT EXISTS idx_reviews_station       ON reviews(station_id, is_hidden);
 CREATE INDEX IF NOT EXISTS idx_audit_entity          ON audit_log(entity_type, entity_id);
 CREATE INDEX IF NOT EXISTS idx_iot_created           ON iot_events(created_at);
 

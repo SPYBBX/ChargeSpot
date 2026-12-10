@@ -1,7 +1,9 @@
 // Accounts, login and roles (S1, S2, S21, S25, S27).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Browser, adminBrowser, createApp, driverBrowser, saraId, userId } from "./helpers.js";
+import { MINUTE, add } from "../src/dates.js";
+import { syncAdmin } from "../src/services/accounts.js";
+import { ADMIN, Browser, adminBrowser, createApp, driverBrowser, saraId, userId } from "./helpers.js";
 
 const NEW_DRIVER = { name: "Nawaf Test", email: "nawaf@example.com", phone: "+966 50 111 2233",
   password: "Secure123", confirm: "Secure123" };
@@ -61,18 +63,19 @@ test("TC06 a driver cannot open admin pages", async () => {
   }
 });
 
-test("TC07 a visitor is sent to the right login page and back", async () => {
+test("TC07 a visitor is sent to the login page and back", async () => {
   const browser = new Browser(createApp());
   assert.equal((await browser.get("/reserve")).location, "/login?next=%2Freserve");
-  assert.equal((await browser.get("/admin/")).location, "/admin/login?next=%2Fadmin%2F");
+  assert.equal((await browser.get("/admin/")).location, "/login?next=%2Fadmin%2F");
   const login = { email: "driver@chargespot.sa", password: "Driver@123" };
   assert.equal((await browser.post("/login", { ...login, next: "/reserve" })).location, "/reserve");
   assert.equal((await browser.post("/login", { ...login, next: "//evil.example" })).location, "/home");
+  assert.equal((await browser.post("/login", { ...login, next: "/admin/" })).location, "/home");
 });
 
-test("TC08 the administrator logs in on the admin login page", async () => {
+test("TC08 the administrator logs in and gets the dashboard", async () => {
   const browser = new Browser(createApp());
-  const r = await browser.login("admin@chargespot.sa", "Admin@123", "/admin/login");
+  const r = await browser.login(ADMIN.email, ADMIN.password);
   assert.equal(r.status, 302);
   assert.equal(r.location, "/admin/");
   const page = await browser.get("/admin/");
@@ -80,14 +83,12 @@ test("TC08 the administrator logs in on the admin login page", async () => {
   assert.match(page.text, /Network dashboard/);
 });
 
-test("TC09 an administrator cannot use driver pages or the driver login", async () => {
+test("TC09 an administrator cannot use driver pages", async () => {
   const app = createApp();
   const admin = await adminBrowser(app);
   assert.equal((await admin.get("/reserve")).status, 403);
   assert.equal((await admin.get("/history")).status, 403);
-  const r = await new Browser(app).login("admin@chargespot.sa", "Admin@123");
-  assert.equal(r.status, 401);
-  assert.match(r.text, /admin login page/);
+  assert.equal((await admin.post("/reserve", { charger_id: "1" })).status, 403);
 });
 
 test("TC10 registration with an invalid email is rejected", async () => {
@@ -108,7 +109,44 @@ test("TC11 forms need a valid form token and a changed cookie is refused", async
   assert.equal((await browser.get("/home")).status, 200);
   const [name, value] = browser.cookie.split("=");
   const [, signature] = value.split(".");
-  const forged = Buffer.from(JSON.stringify({ user_id: userId(app, "admin@chargespot.sa") })).toString("base64url");
+  const forged = Buffer.from(JSON.stringify({ user_id: userId(app, ADMIN.email) })).toString("base64url");
   browser.cookie = `${name}=${forged}.${signature}`;
   assert.equal((await browser.get("/admin/")).status, 302);
+});
+
+test("TC79 the administrator login is private", async () => {
+  const app = createApp({ seed: "demo" });
+  for (const page of ["/", "/login", "/register", "/map", "/stations/1", "/api/map/points"]) {
+    const { text } = await new Browser(app).get(page);
+    assert.ok(!text.includes(ADMIN.email) && !/admin/i.test(text), page); // nothing points to an administrator
+  }
+  const locked = createApp({ adminEmail: undefined, adminPassword: undefined });
+  for (const password of ["", "Admin@123", "undefined"]) {
+    assert.equal((await new Browser(locked).login("admin@chargespot.invalid", password)).status, 401);
+  }
+  const short = createApp({ adminPassword: "short" }); // a weak password is not accepted
+  assert.equal((await new Browser(short).login(ADMIN.email, "short")).status, 401);
+});
+
+test("TC80 a new administrator password ends the old login", async () => {
+  const app = createApp();
+  const admin = await adminBrowser(app);
+  assert.equal((await admin.get("/admin/")).status, 200);
+  app.config.adminPassword = "A-Different-One-2";
+  syncAdmin(app); // runs when the website starts
+  assert.equal((await admin.get("/admin/")).location, "/login?next=%2Fadmin%2F");
+  assert.equal((await new Browser(app).login(ADMIN.email, ADMIN.password)).status, 401);
+  assert.equal((await new Browser(app).login(ADMIN.email, "A-Different-One-2")).location, "/admin/");
+});
+
+test("TC81 after 5 wrong passwords the login waits 15 minutes", async () => {
+  const app = createApp();
+  const browser = new Browser(app);
+  for (let i = 0; i < 5; i++) assert.equal((await browser.login(ADMIN.email, "guess" + i)).status, 401);
+  const r = await new Browser(app).login(ADMIN.email, ADMIN.password); // the right password has to wait as well
+  assert.equal(r.status, 429);
+  assert.match(r.text, /Please wait 15 minutes/);
+  assert.equal((await browser.login("driver@chargespot.sa", "Driver@123")).status, 302); // others are not affected
+  app.time = add(app.time, 16 * MINUTE);
+  assert.equal((await new Browser(app).login(ADMIN.email, ADMIN.password)).location, "/admin/");
 });

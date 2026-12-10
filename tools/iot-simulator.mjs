@@ -3,7 +3,9 @@
 //   npm run iot                                        local website, one report every 5 seconds
 //   npm run iot -- --url https://ADDRESS --interval 2 --count 10
 //
-// The API key is "chargespot-iot-demo-key", or the value of the environment variable IOT_API_KEY.
+// The API key is IOT_API_KEY in the file .dev.vars. For another address, put the key of that website in the
+// environment variable IOT_API_KEY first.
+import { existsSync } from "node:fs";
 import { parseArgs } from "node:util";
 
 const { values: options } = parseArgs({
@@ -13,7 +15,8 @@ const { values: options } = parseArgs({
     count: { type: "string", default: "0" }, //    0 = until Ctrl+C
   },
 });
-const API_KEY = process.env.IOT_API_KEY || "chargespot-iot-demo-key";
+if (existsSync(".dev.vars")) process.loadEnvFile(".dev.vars"); // does not replace a value that is already set
+const API_KEY = process.env.IOT_API_KEY ?? "";
 // Mostly cars that come and go without a booking; a fault is rare.
 const STATUSES = [...Array(10).fill("Available"), ...Array(8).fill("Occupied"), "Out of Service", "Reserved"];
 

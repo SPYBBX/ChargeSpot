@@ -1,8 +1,8 @@
 {% from "icons.html" import icon %}
 <form class="map-search" role="search" id="map-search">
   <label for="place-q" class="sr-only">Find a charging point, a place or coordinates</label>
-  <input id="place-q" type="text" autocomplete="off" placeholder="Point name, place, or 24.7136, 46.6753">
-  <button class="btn small" type="submit" aria-label="Search">{{ icon('search', 18) }}</button>
+  <input id="place-q" type="text" autocomplete="off" placeholder="Station, city or coordinates">
+  <button class="btn square" type="submit" aria-label="Search">{{ icon('search', 18) }}</button>
 </form>
 <div class="filter-bar">
   <div class="seg-group" role="group" aria-label="Charger type">
@@ -11,5 +11,5 @@
     <button type="button" class="seg" data-kind="DC" aria-pressed="false">DC</button>
   </div>
   <label class="checkbox compact"><input type="checkbox" id="only-free"> Free now</label>
-  <button type="button" class="btn outline small" id="locate">{{ icon('crosshair', 16) }}My location</button>
+  <button type="button" class="btn outline small" id="locate">{{ icon('crosshair', 16) }}Near me</button>
 </div>

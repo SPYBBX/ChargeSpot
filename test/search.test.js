@@ -6,7 +6,7 @@ import { haversineKm } from "../src/integrations/geolocation.js";
 import * as reservations from "../src/services/reservations.js";
 import { search } from "../src/services/search.js";
 import { setStatus } from "../src/services/stations.js";
-import { T0, chargerId, createApp, driverBrowser, driverId, userId } from "./helpers.js";
+import { ADMIN, T0, chargerId, createApp, driverBrowser, driverId, userId } from "./helpers.js";
 
 const codes = (results) => results.flatMap((s) => s.chargers.map((c) => c.code)).sort();
 const isSorted = (numbers) => numbers.every((n, i) => i === 0 || numbers[i - 1] <= n);
@@ -19,7 +19,7 @@ test("TC42 filter by connector", () => {
 test("TC43 available only hides busy chargers", () => {
   const app = createApp();
   reservations.create(app, driverId(app), chargerId(app, "OT-01"), add(T0, HOUR), 60); // -> Reserved
-  setStatus(app, chargerId(app, "OT-02"), "Occupied", userId(app, "admin@chargespot.sa"));
+  setStatus(app, chargerId(app, "OT-02"), "Occupied", userId(app, ADMIN.email));
   const every = codes(search(app));
   const available = codes(search(app, { availableOnly: true }));
   assert.ok(every.includes("OT-01") && every.includes("OT-02"));

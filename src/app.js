@@ -3,7 +3,7 @@
 //   business     -> services/
 //   integration  -> integrations/ (simulated payment gateway and geolocation)
 //   data         -> db.js + schema.js (SQLite)
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { Buffer } from "node:buffer";
 import { readSession, sessionCookie } from "./cookies.js";
 import adminRoutes from "./routes/admin.js";
@@ -52,6 +52,7 @@ class Context {
     this.db = app.db;
     this.config = app.config;
     this.now = app.now;
+    this.loginFailures = (app.loginFailures ??= new Map());
     this.url = new URL(request.url);
     this.method = request.method === "HEAD" ? "GET" : request.method;
     this.headers = request.headers;
@@ -78,14 +79,20 @@ class Context {
 
   get user() {
     if (this.cachedUser === undefined) {
-      this.cachedUser = this.session.user_id ? accounts.activeUser(this, this.session.user_id) : null;
+      const user = this.session.user_id ? accounts.activeUser(this, this.session.user_id) : null;
+      // a new password ends every login that was made with the old one
+      this.cachedUser = user && this.session.login_key === this.loginKey(user) ? user : null;
     }
     return this.cachedUser;
   }
 
+  loginKey(user) {
+    return createHmac("sha256", this.config.secretKey).update(user.password_hash).digest("base64url").slice(0, 16);
+  }
+
   login(user) {
     // a new session, so nothing from before the login is kept except the form token
-    this.session = { csrf_token: this.session.csrf_token, user_id: user.id };
+    this.session = { csrf_token: this.session.csrf_token, user_id: user.id, login_key: this.loginKey(user) };
     this.cachedUser = user;
   }
 
@@ -139,7 +146,6 @@ class Context {
       query: this.query,
       messages,
       now: this.now(),
-      show_demo_logins: this.config.showDemoLogins,
       ...data,
     });
     return new Response(html, { status, headers: { "Content-Type": "text/html; charset=utf-8" } });
@@ -175,8 +181,7 @@ function dispatch(ctx) {
   if (route.role) {
     if (!ctx.user) {
       ctx.flash("Please log in to continue.");
-      const loginPage = route.role === "admin" ? "auth.admin_login" : "auth.login";
-      return ctx.redirect(loginPage, { next: ctx.url.pathname });
+      return ctx.redirect("auth.login", { next: ctx.url.pathname + (ctx.method === "GET" ? ctx.url.search : "") });
     }
     if (ctx.user.role !== route.role) ctx.abort(403);
   }
@@ -199,7 +204,7 @@ function errorPage(ctx, error) {
   return ctx.render("error.html", { code, title, message: error instanceof HttpError && error.message || message }, code);
 }
 
-/** app = { db, now(), config: { secretKey, iotApiKey, adminPassword, showDemoLogins, csrfEnabled } } */
+/** app = { db, now(), config: { secretKey, adminEmail, adminPassword, iotApiKey, csrfEnabled } } */
 export async function handleRequest(app, request) {
   const body = request.method === "POST" ? await request.text() : "";
   // From here on nothing waits, so two requests can never be handled at the same time.

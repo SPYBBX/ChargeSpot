@@ -4,78 +4,87 @@ ok 3 - TC03 registration with a weak password is rejected
 ok 4 - TC04 login with a wrong password is rejected
 ok 5 - TC05 a deactivated account cannot log in
 ok 6 - TC06 a driver cannot open admin pages
-ok 7 - TC07 a visitor is sent to the right login page and back
-ok 8 - TC08 the administrator logs in on the admin login page
-ok 9 - TC09 an administrator cannot use driver pages or the driver login
+ok 7 - TC07 a visitor is sent to the login page and back
+ok 8 - TC08 the administrator logs in and gets the dashboard
+ok 9 - TC09 an administrator cannot use driver pages
 ok 10 - TC10 registration with an invalid email is rejected
 ok 11 - TC11 forms need a valid form token and a changed cookie is refused
-ok 12 - TC24 check-in inside the window starts the session
-ok 13 - TC25 check-in too early is rejected
-ok 14 - TC26 check-in after the window is rejected and the charger is released
-ok 15 - TC27 cost is energy times price
-ok 16 - TC28 without a meter reading the energy is power times time
-ok 17 - TC29 a successful payment is saved and confirmed
-ok 18 - TC30 a declined card gives a failed payment
-ok 19 - TC31 stopping without a saved card shows a clear message
-ok 20 - TC32 a failed payment can be retried after adding a card
-ok 21 - TC52 a sensor report changes the charger status
-ok 22 - TC53 a report with a wrong API key is rejected
-ok 23 - TC54 a sensor cannot set a reserved charger to Available
-ok 24 - TC55 a report with a wrong status or charger is rejected
-ok 25 - TC56 the station list can be filtered through the API
-ok 26 - TC66 the map lists every point with its exact coordinates
-ok 27 - TC67 the map page works for visitors and drivers
-ok 28 - TC68 the administrator places an AC point by clicking the map
-ok 29 - TC69 the administrator places a point with AC and DC chargers
-ok 30 - TC70 a point with wrong details is rejected
-ok 31 - TC71 only an administrator can change points
-ok 32 - TC72 the administrator moves a point
-ok 33 - TC73 the administrator removes a point
-ok 34 - TC74 Navigate opens Google Maps at the exact coordinates
-ok 35 - TC75 every page of the website opens without an error
-ok 36 - TC76 drivers and administrators each get their own part of the website
-ok 37 - TC77 changing a point needs the form token
-ok 38 - TC78 the status of a point follows its chargers
-ok 39 - TC47 a vehicle with valid details is saved
-ok 40 - TC48 a wrong plate number is rejected
-ok 41 - TC49 a battery outside 10 to 200 kWh is rejected
-ok 42 - TC50 only the last 4 digits of a card are stored
-ok 43 - TC51 a wrong or expired card is rejected
-ok 44 - TC57 the dashboard numbers match the data
-ok 45 - TC58 utilization is calculated from sessions and reservations
-ok 46 - TC59 daily, weekly and monthly totals
-ok 47 - TC60 a report can be downloaded as CSV
-ok 48 - TC61 trends of reservations, cancellations and no-shows
-ok 49 - TC62 a backup is created and can be downloaded
-ok 50 - TC63 restoring a backup brings everything back
-ok 51 - TC64 the administrator manages the user accounts
-ok 52 - TC65 the demo history is complete and has no double bookings
-ok 53 - TC12 a valid reservation holds the charger and sends a confirmation
-ok 54 - TC13 an overlapping reservation on the same charger is rejected
-ok 55 - TC14 an out-of-service charger cannot be reserved
-ok 56 - TC15 a charger with the wrong connector cannot be reserved
-ok 57 - TC16 a start time in the past or more than 30 days away is rejected
-ok 58 - TC17 a duration outside 30 to 240 minutes is rejected
-ok 59 - TC18 a no-show expires after 15 minutes and releases the charger
-ok 60 - TC19 cancelling releases the charger
-ok 61 - TC20 a reservation cannot be moved onto another booking
-ok 62 - TC21 a reservation can be moved to a free time
-ok 63 - TC22 two drivers who ask for the same slot at the same moment cannot both get it
-ok 64 - TC23 reserving with the form on the website
-ok 65 - TC42 filter by connector
-ok 66 - TC43 available only hides busy chargers
-ok 67 - TC44 the nearest station comes first
-ok 68 - TC45 filter by maximum price
-ok 69 - TC46 sort by price, and the search page
-ok 70 - TC33 the administrator creates a station
-ok 71 - TC34 a station with wrong details is rejected
-ok 72 - TC35 a charger is added with its details
-ok 73 - TC36 a charger with a wrong price is rejected
-ok 74 - TC37 the administrator changes the status of a charger
-ok 75 - TC38 a flagged charger is hidden from the search
-ok 76 - TC39 an unused station is deleted, a used station is archived
-ok 77 - TC40 every change is written to the audit history
-ok 78 - TC41 out of service cancels the coming reservations and tells the driver
-# tests 78
-# pass 78
+ok 12 - TC79 the administrator login is private
+ok 13 - TC80 a new administrator password ends the old login
+ok 14 - TC81 after 5 wrong passwords the login waits 15 minutes
+ok 15 - TC24 check-in inside the window starts the session
+ok 16 - TC25 check-in too early is rejected
+ok 17 - TC26 check-in after the window is rejected and the charger is released
+ok 18 - TC27 cost is energy times price
+ok 19 - TC28 without a meter reading the energy is power times time
+ok 20 - TC29 a successful payment is saved and confirmed
+ok 21 - TC30 a declined card gives a failed payment
+ok 22 - TC31 stopping without a saved card shows a clear message
+ok 23 - TC32 a failed payment can be retried after adding a card
+ok 24 - TC52 a sensor report changes the charger status
+ok 25 - TC53 a report with a wrong API key is rejected
+ok 26 - TC54 a sensor cannot set a reserved charger to Available
+ok 27 - TC55 a report with a wrong status or charger is rejected
+ok 28 - TC56 the station list can be filtered through the API
+ok 29 - TC66 the map lists every point with its exact coordinates
+ok 30 - TC67 the map page works for visitors and drivers
+ok 31 - TC68 the administrator places an AC point by clicking the map
+ok 32 - TC69 the administrator places a point with AC and DC chargers
+ok 33 - TC70 a point with wrong details is rejected
+ok 34 - TC71 only an administrator can change points
+ok 35 - TC72 the administrator moves a point
+ok 36 - TC73 the administrator removes a point
+ok 37 - TC74 Navigate opens Google Maps at the exact coordinates
+ok 38 - TC75 every page of the website opens without an error
+ok 39 - TC76 drivers and administrators each get their own part of the website
+ok 40 - TC77 changing a point needs the form token
+ok 41 - TC78 the status of a point follows its chargers
+ok 42 - TC47 a vehicle with valid details is saved
+ok 43 - TC48 a wrong plate number is rejected
+ok 44 - TC49 a battery outside 10 to 200 kWh is rejected
+ok 45 - TC50 only the last 4 digits of a card are stored
+ok 46 - TC51 a wrong or expired card is rejected
+ok 47 - TC57 the dashboard numbers match the data
+ok 48 - TC58 utilization is calculated from sessions and reservations
+ok 49 - TC59 daily, weekly and monthly totals
+ok 50 - TC60 a report can be downloaded as CSV
+ok 51 - TC61 trends of reservations, cancellations and no-shows
+ok 52 - TC62 a backup is created and can be downloaded
+ok 53 - TC63 restoring a backup brings everything back
+ok 54 - TC64 the administrator manages the user accounts
+ok 55 - TC65 the demo history is complete and has no double bookings
+ok 56 - TC12 a valid reservation holds the charger and sends a confirmation
+ok 57 - TC13 an overlapping reservation on the same charger is rejected
+ok 58 - TC14 an out-of-service charger cannot be reserved
+ok 59 - TC15 a charger with the wrong connector cannot be reserved
+ok 60 - TC16 a start time in the past or more than 30 days away is rejected
+ok 61 - TC17 a duration outside 30 to 240 minutes is rejected
+ok 62 - TC18 a no-show expires after 15 minutes and releases the charger
+ok 63 - TC19 cancelling releases the charger
+ok 64 - TC20 a reservation cannot be moved onto another booking
+ok 65 - TC21 a reservation can be moved to a free time
+ok 66 - TC22 two drivers who ask for the same slot at the same moment cannot both get it
+ok 67 - TC23 reserving with the form on the website
+ok 68 - TC82 a driver reviews a station after a reservation
+ok 69 - TC83 without a reservation there is no review
+ok 70 - TC84 a review with wrong input is rejected and text is shown safely
+ok 71 - TC85 a driver has one review per station and can change or delete it
+ok 72 - TC86 the administrator hides a review and shows it again
+ok 73 - TC87 the average rating is right and the search can sort by it
+ok 74 - TC42 filter by connector
+ok 75 - TC43 available only hides busy chargers
+ok 76 - TC44 the nearest station comes first
+ok 77 - TC45 filter by maximum price
+ok 78 - TC46 sort by price, and the search page
+ok 79 - TC33 the administrator creates a station
+ok 80 - TC34 a station with wrong details is rejected
+ok 81 - TC35 a charger is added with its details
+ok 82 - TC36 a charger with a wrong price is rejected
+ok 83 - TC37 the administrator changes the status of a charger
+ok 84 - TC38 a flagged charger is hidden from the search
+ok 85 - TC39 an unused station is deleted, a used station is archived
+ok 86 - TC40 every change is written to the audit history
+ok 87 - TC41 out of service cancels the coming reservations and tells the driver
+# tests 87
+# pass 87
 # fail 0

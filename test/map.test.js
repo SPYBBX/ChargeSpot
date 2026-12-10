@@ -2,7 +2,7 @@
 // map, and Google Maps directions to the exact coordinates.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Browser, adminBrowser, charger, chargerId, count, createApp, driverBrowser, userId } from "./helpers.js";
+import { ADMIN, Browser, adminBrowser, charger, chargerId, count, createApp, driverBrowser, userId } from "./helpers.js";
 
 const POINT = { latitude: "21.543300", longitude: "39.172800", name: "Jeddah Central Chargers", district: "Jeddah",
   address: "City centre, Jeddah", ac_count: "2", ac_connector: "Type 2", ac_power: "22", ac_price: "0.85",
@@ -32,9 +32,8 @@ test("TC67 the map page works for visitors and drivers", async () => {
   assert.equal(guest.status, 200);
   assert.match(guest.text, /role="region" aria-label="World map of ChargeSpot charging points"/);
   assert.match(guest.text, /id="point-list"/);
-  assert.match(guest.text, /data-signed-in="0"/);
+  assert.match(guest.text, /data-connector=""/);
   const driver = await (await driverBrowser(app)).get("/map");
-  assert.match(driver.text, /data-signed-in="1"/);
   assert.match(driver.text, /data-connector="CCS2"/);
 });
 
@@ -142,13 +141,13 @@ test("TC74 Navigate opens Google Maps at the exact coordinates", async () => {
 test("TC75 every page of the website opens without an error", async () => {
   const app = createApp({ seed: "demo" });
   const pages = {
-    guest: ["/", "/map", "/login", "/register", "/admin/login"],
+    guest: ["/", "/map", "/login", "/register", "/stations/1"],
     driver: ["/home", "/map", "/search", "/reserve", "/history", "/history?tab=sessions", "/history?tab=payments",
       "/history?page=2", "/notifications", "/notifications?page=2", "/profile", "/stations/1"],
     admin: ["/admin/", "/admin/map", "/admin/api/points", "/admin/stations", "/admin/stations/new", "/admin/stations/1",
       "/admin/chargers/1", "/admin/flagged", "/admin/audit", "/admin/audit?entity=charger&page=2", "/admin/analytics",
       "/admin/reports", "/admin/reports?period=weekly", "/admin/reports?period=monthly", "/admin/users",
-      "/admin/users/2", "/admin/iot", "/admin/backup"],
+      "/admin/users/2", "/admin/reviews", "/admin/reviews?show=hidden", "/admin/iot", "/admin/backup"],
   };
   const main = userId(app, "driver@chargespot.sa");
   const own = app.db.get("SELECT id, reservation_id FROM charging_sessions WHERE user_id = ? LIMIT 1", [main]);
@@ -182,8 +181,8 @@ test("TC76 drivers and administrators each get their own part of the website", a
 
 test("TC77 changing a point needs the form token", async () => {
   const browser = new Browser(createApp({ csrfEnabled: true }));
-  const [, token] = (await browser.get("/admin/login")).text.match(/name="csrf_token" value="([0-9a-f]+)"/);
-  await browser.post("/admin/login", { email: "admin@chargespot.sa", password: "Admin@123", csrf_token: token });
+  const [, token] = (await browser.get("/login")).text.match(/name="csrf_token" value="([0-9a-f]+)"/);
+  await browser.post("/login", { ...ADMIN, csrf_token: token });
   const place = async (headers) => (await browser.postJson("/admin/api/points", POINT, { headers })).status;
   assert.equal(await place({}), 400);
   assert.equal(await place({ "X-CSRF-Token": "forged" }), 400);

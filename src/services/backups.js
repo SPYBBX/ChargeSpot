@@ -5,7 +5,7 @@ import { ServiceError } from "../validation.js";
 
 // Parent tables first, so the rows can be added back without breaking a foreign key.
 const TABLES = ["users", "vehicles", "payment_methods", "stations", "chargers", "reservations",
-  "charging_sessions", "payments", "notifications", "audit_log", "iot_events"];
+  "charging_sessions", "payments", "reviews", "notifications", "audit_log", "iot_events"];
 const KEEP = 5; // older backups are removed
 const PART_LENGTH = 1_000_000;
 
@@ -61,7 +61,7 @@ export function restore(app, name) {
   app.db.transaction(() => {
     clearTables(app);
     for (const table of TABLES) {
-      for (const row of tables[table]) {
+      for (const row of tables[table] ?? []) { // a backup from before a table existed
         const columns = Object.keys(row);
         app.db.run(`INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`,
           Object.values(row));

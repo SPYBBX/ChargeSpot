@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% from "icons.html" import icon %}
-{% from "macros.html" import csrf, charger_badges, badge %}
+{% from "macros.html" import csrf, charger_badges, badge, rating %}
 {% block title %}{{ st.name }}{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>{{ st.name }} {% if not st.is_active %}{{ badge('Archived') }}{% endif %}</h1><p>{{ st.address }} · {{ st.district }} · {{ st.latitude|fixed(4) }}, {{ st.longitude|fixed(4) }}</p></div>
-  {% if st.is_active %}<div class="actions"><a class="btn outline" href="{{ url_for('admin.world_map', focus=st.id) }}">{{ icon('map', 18) }}Show on map</a><form method="post" action="{{ url_for('admin.station_delete', station_id=st.id) }}" data-confirm="Delete this station? Stations with history are archived instead.">{{ csrf() }}<button class="btn danger">{{ icon('trash', 18) }}Delete station</button></form></div>{% endif %}</div>
-<div class="card mb">
+<div class="page-head"><div><h1>{{ st.name }} {% if not st.is_active %}{{ badge('Archived') }}{% endif %}</h1><p>{{ st.address }}, {{ st.district }}, {{ st.latitude|fixed(4) }}, {{ st.longitude|fixed(4) }}</p>{{ rating(summary.rating, summary.count) }}</div>
+  {% if st.is_active %}<div class="actions"><a class="btn outline" href="{{ url_for('admin.world_map', focus=st.id) }}">{{ icon('map', 18) }}Show on map</a><form method="post" action="{{ url_for('admin.station_delete', station_id=st.id) }}" data-yes="Delete station" data-confirm="Delete this station? Stations with history are archived instead.">{{ csrf() }}<button class="btn danger">{{ icon('trash', 18) }}Delete station</button></form></div>{% endif %}</div>
+<div class="card">
   <div class="card-head"><h2>Charger ports ({{ chargers|length }})</h2></div>
   <div class="table-wrap"><table><thead><tr><th>Code</th><th>Connector</th><th>Current</th><th class="num">Power</th><th class="num">Price/kWh</th><th>Status</th><th>Last update</th><th></th></tr></thead><tbody>
   {% for c in chargers %}<tr><td><strong>{{ c.code }}</strong></td><td>{{ c.connector_type }}</td><td>{{ c.current_type }}</td><td class="num">{{ c.power_kw|num(0) }} kW</td>
@@ -27,7 +27,7 @@
       <div class="field"><label for="price_per_kwh">Price (SAR/kWh)</label><input id="price_per_kwh" name="price_per_kwh" type="number" step="0.01" min="0.01" value="{{ add.get('price_per_kwh') }}" required{{ invalid('price_per_kwh') }}>{{ field_error('price_per_kwh') }}</div>
       <div class="field"><label for="status">Initial status</label><select id="status" name="status"><option>Available</option><option>Out of Service</option></select></div>
     </div>
-    <button class="btn green">{{ icon('plus', 18) }}Add charger</button>
+    <button class="btn">{{ icon('plus', 18) }}Add charger</button>
   </form>
   <form class="card" method="post" novalidate>{{ csrf() }}
     <h2>Edit station</h2>
@@ -36,7 +36,7 @@
   </form>
 </div>
 {% endif %}
-<div class="card" style="margin-top:var(--sp-4)"><h2>Station history</h2>
+<div class="card"><h2>Station history</h2>
   <div class="table-wrap"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Change</th></tr></thead><tbody>
   {% for a in history %}<tr><td>{{ a.created_at|dt }}</td><td>{{ a.actor_name or a.source }}</td><td>{{ a.action }}</td><td>{% if a.field %}{{ a.field }}: {{ a.old_value or '—' }} → {{ a.new_value or '—' }}{% else %}{{ a.new_value or a.old_value }}{% endif %}</td></tr>
   {% else %}<tr><td colspan="4" class="empty">No history.</td></tr>{% endfor %}</tbody></table></div></div>

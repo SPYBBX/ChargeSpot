@@ -1,99 +1,167 @@
-/* ChargeSpot – small progressive enhancements (the app works without JS). */
-(function () {
+// Small helpers for every page. The pages also work without this file; it only makes them nicer to use.
+(() => {
   "use strict";
+  const $ = (selector) => document.querySelector(selector);
+  const each = (selector, fn) => document.querySelectorAll(selector).forEach(fn);
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // mobile nav
-  var toggle = document.querySelector(".nav-toggle");
-  if (toggle) toggle.addEventListener("click", function () {
-    var open = document.querySelector(".topbar").classList.toggle("open");
-    toggle.setAttribute("aria-expanded", open ? "true" : "false");
-    toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-  });
-
-  // map pages: messages float over the map and fade out
-  if (document.body.classList.contains("map-page")) {
-    document.querySelectorAll("main > .flash:not(.error)").forEach(function (f) {
-      setTimeout(function () { f.classList.add("fade"); setTimeout(function () { f.remove(); }, 400); }, 4500);
-    });
-  }
-
-  // move focus to the first invalid field after a failed submit
-  var invalid = document.querySelector("[aria-invalid='true']");
-  if (invalid) invalid.focus();
-
-  // confirmation dialogs: <form data-confirm="...">
-  document.querySelectorAll("form[data-confirm]").forEach(function (f) {
-    f.addEventListener("submit", function (e) {
-      if (!window.confirm(f.getAttribute("data-confirm"))) e.preventDefault();
-    });
-  });
-
-  // chart tooltips: any SVG element with data-tip
-  var tip = document.createElement("div");
-  tip.className = "tooltip";
-  document.body.appendChild(tip);
-  document.querySelectorAll("[data-tip]").forEach(function (el) {
-    el.addEventListener("mousemove", function (e) {
-      tip.textContent = el.getAttribute("data-tip");
-      tip.style.display = "block";
-      tip.style.left = (e.clientX + 12) + "px";
-      tip.style.top = (e.clientY - 30) + "px";
-    });
-    el.addEventListener("mouseleave", function () { tip.style.display = "none"; });
-  });
-
-  // reservation form: filter chargers by station and show an estimate
-  var stationSel = document.getElementById("station_id");
-  var chargerSel = document.getElementById("charger_id");
-  function updateEstimate() {
-    var box = document.getElementById("estimate");
-    if (!box || !chargerSel) return;
-    var opt = chargerSel.options[chargerSel.selectedIndex];
-    var dur = parseInt((document.getElementById("duration") || {}).value || "0", 10);
-    if (!opt || !opt.dataset.price) return;
-    var kw = parseFloat(opt.dataset.power), price = parseFloat(opt.dataset.price);
-    var battery = parseFloat(box.dataset.battery || "0");
-    var energy = kw * dur / 60;
-    if (battery > 0) energy = Math.min(energy, battery);
-    document.getElementById("est-price").textContent = "SAR " + price.toFixed(2);
-    document.getElementById("est-energy").textContent = energy.toFixed(1) + " kWh";
-    document.getElementById("est-cost").textContent = "SAR " + (energy * price).toFixed(2);
-    var warn = document.getElementById("compat-warning");
-    if (warn) warn.style.display = (box.dataset.connector && opt.dataset.connector !== box.dataset.connector) ? "flex" : "none";
-  }
-  if (stationSel && chargerSel) {
-    var filter = function () {
-      var sid = stationSel.value;
-      var firstVisible = null;
-      Array.prototype.forEach.call(chargerSel.options, function (o) {
-        var show = !o.dataset.station || o.dataset.station === sid;
-        o.hidden = !show; o.disabled = !show;
-        if (show && o.value && !firstVisible) firstVisible = o;
-      });
-      var cur = chargerSel.options[chargerSel.selectedIndex];
-      if (!cur || cur.hidden) chargerSel.value = firstVisible ? firstVisible.value : "";
-      updateEstimate();
+  // ---------------------------------------------------------------- menu of the administrator on small screens
+  const opener = $("#menu-open");
+  if (opener) {
+    const toggle = (open) => {
+      document.body.classList.toggle("menu-open", open);
+      opener.setAttribute("aria-expanded", open);
+      if (open) $("#side a").focus();
+      else opener.focus();
     };
-    stationSel.addEventListener("change", filter);
-    chargerSel.addEventListener("change", updateEstimate);
-    var d = document.getElementById("duration");
-    if (d) d.addEventListener("input", updateEstimate);
+    opener.addEventListener("click", () => toggle(true));
+    $("#menu-close").addEventListener("click", () => toggle(false));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && document.body.classList.contains("menu-open")) toggle(false);
+    });
+  }
+
+  // ---------------------------------------------------------------- messages
+  each(".toast", (toast) => {
+    const leave = () => {
+      toast.classList.add("leaving");
+      setTimeout(() => toast.remove(), 220);
+    };
+    let timer = setTimeout(leave, 6000);
+    toast.addEventListener("mouseenter", () => clearTimeout(timer));
+    toast.addEventListener("mouseleave", () => { timer = setTimeout(leave, 2500); });
+  });
+
+  // ---------------------------------------------------------------- forms
+  $("[aria-invalid='true']:not(fieldset), fieldset[aria-invalid='true'] input")?.focus();
+
+  const dialog = $("#confirm");
+  let accepted = null; // the form that was just confirmed
+  document.addEventListener("submit", (e) => {
+    const form = e.target;
+    if (form.dataset.confirm && accepted !== form) {
+      e.preventDefault();
+      $("#confirm-text").textContent = form.dataset.confirm;
+      $("#confirm-yes").textContent = form.dataset.yes || "Yes, continue";
+      dialog.onclose = () => {
+        if (dialog.returnValue !== "yes") return;
+        accepted = form;
+        form.requestSubmit();
+      };
+      dialog.returnValue = "";
+      dialog.showModal();
+      return;
+    }
+    if (e.defaultPrevented || form.method === "dialog") return;
+    const button = e.submitter ?? form.querySelector("button:not([type='button'])");
+    button?.classList.add("busy"); // shows that the click worked and stops a second one
+  });
+  addEventListener("pageshow", () => each(".btn.busy", (b) => b.classList.remove("busy"))); // after "back"
+
+  each("[data-show]", (button) => button.addEventListener("click", () => {
+    const input = document.getElementById(button.dataset.show);
+    const visible = input.type === "password";
+    input.type = visible ? "text" : "password";
+    button.setAttribute("aria-pressed", visible);
+    button.setAttribute("aria-label", visible ? "Hide password" : "Show password");
+  }));
+
+  each("[data-fill]", (button) => button.addEventListener("click", () => {
+    for (const [id, value] of Object.entries(JSON.parse(button.dataset.fill))) document.getElementById(id).value = value;
+    $("form button[type='submit']").focus();
+  }));
+
+  each("[data-counter]", (area) => {
+    const left = document.getElementById(area.dataset.counter);
+    const update = () => { left.textContent = `${area.maxLength - area.value.length} characters left`; };
+    area.addEventListener("input", update);
+    update();
+  });
+
+  // ---------------------------------------------------------------- numbers count up once when the page opens
+  if (!calm) {
+    each("[data-count]", (el) => {
+      const text = el.textContent.trim();
+      const target = Number(text.replaceAll(",", ""));
+      if (!target) return;
+      const digits = text.split(".")[1]?.length ?? 0;
+      const start = performance.now();
+      const step = (now) => {
+        const t = Math.min(1, (now - start) / 700);
+        if (t === 1) {
+          el.textContent = text;
+          return;
+        }
+        el.textContent = (target * (1 - (1 - t) ** 3)).toLocaleString("en-US",
+          { minimumFractionDigits: digits, maximumFractionDigits: digits });
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
+  // ---------------------------------------------------------------- chart tooltips
+  const tip = document.createElement("div");
+  tip.className = "tooltip";
+  document.body.append(tip);
+  each("[data-tip]", (el) => {
+    el.addEventListener("mousemove", (e) => {
+      tip.textContent = el.dataset.tip;
+      tip.style.display = "block";
+      tip.style.left = `${Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8)}px`;
+      tip.style.top = `${e.clientY - 38}px`;
+    });
+    el.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+  });
+
+  // ---------------------------------------------------------------- reservation form: chargers of the station, estimate
+  const station = $("#station_id");
+  const charger = $("#charger_id");
+  const box = $("#estimate");
+  if (station && charger && box) {
+    const all = [...charger.options];
+    const estimate = () => {
+      const option = charger.selectedOptions[0];
+      if (!option) return;
+      const price = Number(option.dataset.price);
+      const battery = Number(box.dataset.battery) || Infinity;
+      const energy = Math.min(Number(option.dataset.power) * Number($("#duration").value) / 60, battery);
+      $("#est-price").textContent = `SAR ${price.toFixed(2)}`;
+      $("#est-energy").textContent = `${energy.toFixed(1)} kWh`;
+      $("#est-cost").textContent = `SAR ${(energy * price).toFixed(2)}`;
+      $("#compat-warning").hidden = !box.dataset.connector || option.dataset.connector === box.dataset.connector;
+    };
+    const filter = () => {
+      const chosen = charger.value;
+      const shown = all.filter((o) => o.dataset.station === station.value);
+      charger.replaceChildren(...shown);
+      const keep = shown.find((o) => o.value === chosen)
+        ?? shown.find((o) => o.dataset.connector === box.dataset.connector) ?? shown[0];
+      if (keep) charger.value = keep.value;
+      estimate();
+    };
+    station.addEventListener("change", filter);
+    charger.addEventListener("change", estimate);
+    $("#duration").addEventListener("change", estimate);
     filter();
   }
 
-  // live charging session counter
-  var live = document.getElementById("live-session");
+  // ---------------------------------------------------------------- live charge: time, energy, cost and the ring
+  const live = $("#live-session");
   if (live) {
-    var elapsed0 = parseInt(live.dataset.elapsed, 10), started = Date.now();
-    var kw = parseFloat(live.dataset.power), price = parseFloat(live.dataset.price);
-    var tick = function () {
-      var secs = elapsed0 + Math.floor((Date.now() - started) / 1000);
-      var h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), s = secs % 60;
-      var pad = function (n) { return (n < 10 ? "0" : "") + n; };
-      document.getElementById("elapsed").textContent = pad(h) + ":" + pad(m) + ":" + pad(s);
-      var energy = Math.max(0.1, kw * secs / 3600);
-      document.getElementById("energy").textContent = energy.toFixed(2);
-      document.getElementById("cost").textContent = (energy * price).toFixed(2);
+    const { elapsed, power, price, window: reserved } = live.dataset;
+    const opened = Date.now();
+    const ring = live.querySelector(".ring .fill");
+    const tick = () => {
+      const seconds = Number(elapsed) + (Date.now() - opened) / 1000;
+      const clock = [seconds / 3600, seconds / 60 % 60, seconds % 60].map((n) => String(Math.floor(n)).padStart(2, "0"));
+      const energy = Math.max(0.1, Number(power) * seconds / 3600);
+      const progress = Math.min(100, Math.max(3, 100 * seconds / Number(reserved)));
+      $("#elapsed").textContent = clock.join(":");
+      $("#energy").textContent = energy.toFixed(2);
+      $("#cost").textContent = (energy * Number(price)).toFixed(2);
+      ring.style.setProperty("--p", progress);
+      ring.closest("[role=progressbar]").setAttribute("aria-valuenow", Math.round(progress));
     };
     tick();
     setInterval(tick, 1000);

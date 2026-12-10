@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { HOUR, add, local } from "../src/dates.js";
 import * as reports from "../src/services/reports.js";
 import * as reservations from "../src/services/reservations.js";
-import { T0, adminBrowser, chargerId, count, createApp, driverId, fullSession, saraId, userId } from "./helpers.js";
+import { ADMIN, T0, adminBrowser, chargerId, count, createApp, driverId, fullSession, saraId, userId } from "./helpers.js";
 
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`);
 
@@ -144,7 +144,7 @@ test("TC64 the administrator manages the user accounts", async () => {
     await admin.post(`/admin/users/${saraId(app)}/active`, { active });
     assert.equal(app.db.value("SELECT is_active FROM users WHERE id = ?", [saraId(app)]), Number(active));
   }
-  const r = await admin.post(`/admin/users/${userId(app, "admin@chargespot.sa")}/active`, { active: "0" });
+  const r = await admin.post(`/admin/users/${userId(app, ADMIN.email)}/active`, { active: "0" });
   assert.match((await admin.get(r.location)).text, /cannot deactivate your own account/);
 });
 
@@ -159,6 +159,9 @@ test("TC65 the demo history is complete and has no double bookings", async () =>
   assert.equal(count(app, "charging_sessions",
     "end_time IS NOT NULL AND cost != ROUND(energy_kwh * price_per_kwh + 1e-9, 2)"), 0);
   assert.equal(count(app, "reservations", "end_time <= start_time"), 0);
+  assert.ok(count(app, "reviews") > 15); // and every review belongs to a driver who charged there
+  assert.equal(count(app, "reviews rv", "NOT EXISTS (SELECT 1 FROM reservations r JOIN chargers c ON c.id = r.charger_id " +
+    "WHERE r.user_id = rv.user_id AND c.station_id = rv.station_id AND r.status = 'Completed')"), 0);
   assert.equal(count(app, "charging_sessions", "end_time <= start_time"), 0);
   const active = "IN ('Reserved', 'Checked In', 'Completed')";
   for (const column of ["charger_id", "user_id"]) {

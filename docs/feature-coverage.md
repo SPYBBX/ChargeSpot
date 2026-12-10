@@ -6,7 +6,7 @@ Services are in `src/services/`, pages in `templates/`.
 | ID | Backlog item | State | Service | Pages and addresses | Tests |
 |----|--------------|-------|---------|---------------------|-------|
 | S1 | Driver registration and login | Implemented | `accounts.js` | `auth/register`, `auth/login` | TC01–TC05, TC10 |
-| S2 | Admin login | Implemented | `accounts.js` | `auth/admin_login` | TC08, TC09 |
+| S2 | Admin login | Implemented | `accounts.js` | `auth/login` (one page for both roles) | TC08, TC09, TC79–TC81 |
 | S3 | Vehicle information | Implemented | `accounts.js` | `driver/profile` | TC47–TC49 |
 | S4 | Manage charging stations | Implemented | `stations.js`, `map.js` | `admin/map`, `admin/stations`, `admin/station_detail` | TC33, TC34, TC39, TC68–TC73 |
 | S5 | Register charger ports | Implemented | `stations.js` | `admin/station_detail`, `admin/map` | TC35, TC36, TC69 |
@@ -29,10 +29,11 @@ Services are in `src/services/`, pages in `templates/`.
 | S22 | Flagged chargers | Implemented | `stations.js` | `admin/flagged` | TC14, TC38, TC41 |
 | S23 | Usage and revenue reports | Implemented | `reports.js` | `admin/reports`, `/admin/reports.csv` | TC59, TC60 |
 | S24 | Performance analysis | Implemented | `reports.js` | `admin/reports`, `admin/analytics` | TC58 |
-| S25 | Secure access control | Implemented | `accounts.js`, `passwords.js`, `src/app.js`, `src/cookies.js` | every page | TC04–TC09, TC11, TC71, TC76, TC77 |
+| S25 | Secure access control | Implemented | `accounts.js`, `passwords.js`, `src/app.js`, `src/cookies.js` | every page | TC04–TC09, TC11, TC71, TC76, TC77, TC79–TC81 |
 | S26 | Scalability | Partially implemented | `src/db.js` (pages of long lists), indexes in `src/schema.js` | – | TC22 |
 | S27 | Data validation | Implemented | `src/validation.js` | every form | TC03, TC10, TC16, TC17, TC34, TC36, TC48, TC49, TC51, TC55, TC70 |
 | S28 | Backup and recovery | Implemented | `backups.js` | `admin/backup` | TC62, TC63, TC65 |
+| – | Station reviews (extra, not in the backlog) | Implemented | `reviews.js` | `driver/station`, `admin/reviews` | TC82–TC87 |
 
 27 items are implemented (S8 and S15 use simulated outside systems, as planned) and 1 is partly implemented. S26 is partly
 done because all data is in one database on one server, and no load test was done.

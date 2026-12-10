@@ -1,5 +1,5 @@
 // Shared by all tests. Every test gets its own empty database in memory with the "base" data:
-//   6 Riyadh stations with 21 chargers, admin@chargespot.sa, driver@chargespot.sa (CCS2 car, card 4242) and
+//   6 Riyadh stations with 21 chargers, the administrator, driver@chargespot.sa (CCS2 car, card 4242) and
 //   sara@chargespot.sa (Type 2 car, no saved card). MR-03 is out of service and RW-04 is flagged.
 // The clock stands at Tuesday 1 Dec 2026, 10:00 and only moves when a test moves it.
 import { DatabaseSync } from "node:sqlite";
@@ -7,8 +7,12 @@ import { handleRequest } from "../src/app.js";
 import { HOUR, MINUTE, add, local } from "../src/dates.js";
 import { NodeDatabase } from "../src/db.js";
 import { seedIfEmpty } from "../src/seed.js";
+import { syncAdmin } from "../src/services/accounts.js";
 import * as reservations from "../src/services/reservations.js";
 import * as sessions from "../src/services/sessions.js";
+
+/** The administrator of the tests. On the real website these two values are secrets of the server. */
+export const ADMIN = { email: "boss@example.com", password: "Only-For-Tests-1" };
 
 export const T0 = local(2026, 12, 1, 10, 0);
 
@@ -18,11 +22,12 @@ export function createApp({ seed = "base", ...config } = {}) {
     time: T0,
     now: () => app.time,
     config: {
-      secretKey: "test-secret", iotApiKey: "test-iot-key", adminPassword: "Admin@123", showDemoLogins: true,
-      csrfEnabled: false, ...config,
+      secretKey: "test-secret", iotApiKey: "test-iot-key", csrfEnabled: false,
+      adminEmail: ADMIN.email, adminPassword: ADMIN.password, ...config,
     },
   };
   seedIfEmpty(app, seed);
+  syncAdmin(app);
   return app;
 }
 
@@ -61,8 +66,8 @@ export class Browser {
     return this.send("POST", path, { json, ...options });
   }
 
-  login(email, password, page = "/login") {
-    return this.post(page, { email, password });
+  login(email, password) {
+    return this.post("/login", { email, password });
   }
 }
 
@@ -74,7 +79,7 @@ export async function driverBrowser(app) {
 
 export async function adminBrowser(app) {
   const browser = new Browser(app);
-  await browser.login("admin@chargespot.sa", "Admin@123", "/admin/login");
+  await browser.login(ADMIN.email, ADMIN.password);
   return browser;
 }
 

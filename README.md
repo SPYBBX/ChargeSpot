@@ -6,8 +6,8 @@ ChargeSpot is a website that puts electric-vehicle charging points on a **world 
 | Who | What they can do |
 |-----|------------------|
 | **Visitors** | Open the world map, see every charging point (AC, DC or AC + DC) with live availability, and press **Navigate with Google Maps** to get directions to its exact coordinates. |
-| **Drivers** | Also reserve a charger for a time window, check in, charge and pay per kWh, and see their history and notifications. |
-| **Administrators** | **Click anywhere on the map to place a charging point**, drag it, edit its chargers or remove it. They also have the dashboard, flagged chargers, analytics, reports, users, audit history, sensor feed and backup. |
+| **Drivers** | Also reserve a charger for a time window, check in, charge and pay per kWh, see their history and notifications, and **rate and review** the stations they reserved. |
+| **Administrators** | **Click anywhere on the map to place a charging point**, drag it, edit its chargers or remove it. They also have the dashboard, flagged chargers, analytics, reports, reviews, users, audit history, sensor feed and backup. |
 
 A point that an administrator places is on the drivers' map within seconds.
 
@@ -15,11 +15,13 @@ A point that an administrator places is on the drivers' map within seconds.
 
 | Role | Email | Password | Notes |
 |------|-------|----------|-------|
-| Admin | admin@chargespot.sa | Admin@123 | log in at `/admin/login` |
 | Driver | driver@chargespot.sa | Driver@123 | CCS2 car, saved card ending 4242 |
 | Driver | sara@chargespot.sa | Driver@123 | Type 2 car, saved card ending 1111 |
 | Driver | lama@chargespot.sa | Driver@123 | card ending 0000, which is always declined |
 | Driver | yousef@chargespot.sa | Driver@123 | deactivated account, cannot log in |
+
+The administrator login is private and is not written anywhere in this repository (see
+[The administrator account](#the-administrator-account)).
 
 Payments are simulated. **Do not enter a real card.** Use 4242 4242 4242 4242 with any future expiry date.
 
@@ -27,9 +29,10 @@ Payments are simulated. **Do not enter a real card.** Use 4242 4242 4242 4242 wi
 
 1. Log in as the administrator, open **Map**, click a spot, fill in the name, choose AC or DC and press **Place charging point**.
 2. In another browser window open the map as a visitor. The new point is there: click it and press **Navigate with Google Maps**.
-3. Log in as the driver, open **Find a Charger** and press **Reserve**. Choose a start time 10 minutes from now.
-4. Press **Check in & start charging**, type a meter reading (for example 38.6) and press **Stop charging & pay**.
-5. Back as the administrator, look at the dashboard, the reports and the audit history.
+3. Log in as the driver, open **Search** and press **Reserve**. Choose a start time 10 minutes from now.
+4. Press **Check in and start charging**, type a meter reading (for example 38.6) and press **Stop charging and pay**.
+5. Press **How was this station?**, choose the stars and write a comment. The review is on the station page for everyone.
+6. Back as the administrator, look at the dashboard, the reports, the reviews and the audit history.
 
 **Backup → Reset demo data** starts again with fresh data, so "today" and "the last 3 weeks" are right on the day of a demo.
 
@@ -42,12 +45,14 @@ npm install
 npm run dev
 ```
 
+To use the administrator pages, first copy `.dev.vars.example` to `.dev.vars` and choose your own values.
+
 Open http://localhost:8787. The first start creates the database and fills it with demo data: 14 stations, 9 drivers
 and about 3 weeks of bookings.
 
 | Command | What it does |
 |---------|--------------|
-| `npm test` | runs the 78 test cases |
+| `npm test` | runs the 87 test cases |
 | `npm run iot` | simulated charger sensors: sends a status report every 5 seconds |
 | `npm run iot -- --url https://ADDRESS` | the same, for the website on Cloudflare |
 | `npm run deploy` | publishes the website to Cloudflare |
@@ -60,12 +65,20 @@ The free plan of Cloudflare is enough. There is nothing to set up first: the dat
   repository and press **Deploy**. Every push to GitHub then updates the website.
 - **From a computer:** `npx wrangler login`, then `npm run deploy`.
 
-The demo passwords above are public. To use your own, set two secrets and then press **Reset demo data** once:
+## The administrator account
+
+There is one login page. The role of the account decides what opens: drivers get the driver pages and the administrator
+gets the dashboard. The administrator's email and password are secrets of the server:
 
 ```
+npx wrangler secret put ADMIN_EMAIL
 npx wrangler secret put ADMIN_PASSWORD
 npx wrangler secret put IOT_API_KEY
 ```
+
+The password needs at least 10 characters. Changing a secret changes the login and ends the old ones. While the secrets
+are not set, nobody can log in as the administrator and no sensor report is accepted. On your own computer the same
+three values are in the file `.dev.vars`, which Git ignores.
 
 ## How it is built
 
@@ -82,6 +95,7 @@ src/services/         business rules
   stations.js         stations, chargers, status, audit        S4-S7 S17 S22
   map.js              points on the map, Google Maps links     S4 S9
   search.js           search and filters                       S9
+  reviews.js          ratings and comments, moderation         extra feature
   reservations.js     booking, hold, no-show, cancel           S10-S12
   sessions.js         check-in, energy and cost                S13 S16
   payments.js         saved card and payments                  S14 S15
@@ -93,7 +107,7 @@ src/integrations/     payment gateway (simulated) and districts with distances
 src/db.js, schema.js  data layer: SQLite
 src/app.js            one request: login, role, form token, errors
 src/worker.js         start on Cloudflare
-test/                 the 78 test cases
+test/                 the 87 test cases
 tools/                page builder, sensor simulator, screenshots, test results
 ```
 
@@ -109,12 +123,16 @@ Which backlog item is where, with its tests: [docs/feature-coverage.md](docs/fea
   is released and the driver gets a message.
 - Cost = energy (kWh) × price per kWh. Without a meter reading, energy = power × time.
 - A charger or station with bookings is archived instead of deleted, so the reports stay correct.
+- A driver can review a station after a reservation there that was not cancelled or missed: 1 to 5 stars and a comment of
+  up to 500 characters, one review per station. Reviews show a short name like "Ahmed A.". The administrator can hide a review.
 - A sensor can never set a charger to Available while it is reserved or in use.
 - AC chargers: 3.7–43 kW, Type 2 or GB/T. DC chargers: 20–400 kW, CCS2, CHAdeMO or GB/T.
 
 ### Security
 
 - Passwords are hashed with PBKDF2 and a salt. The login cookie is signed and cannot be read by scripts.
+- The administrator login is not in the code. After 5 wrong passwords the login for that email waits 15 minutes.
+- A new password ends all older logins of that account.
 - Every page checks the role: drivers get 403 on admin pages and the other way round.
 - Every form has a hidden token, so another website cannot send it in your name.
 - All input is checked on the server and all database queries use parameters.
@@ -124,8 +142,8 @@ Which backlog item is where, with its tests: [docs/feature-coverage.md](docs/fea
 
 | Address | What it gives |
 |---------|---------------|
-| `GET /api/map/points` | every charging point with its coordinates, chargers and Google Maps link |
-| `GET /api/stations?connector=CCS2&available=1&district=Al+Olaya&max_price=1.2&sort=price` | search |
+| `GET /api/map/points` | every charging point with its coordinates, chargers, rating and Google Maps link |
+| `GET /api/stations?connector=CCS2&available=1&district=Al+Olaya&max_price=1.2&sort=price` | search (sort: distance, price or rating) |
 | `GET /api/chargers`, `GET /api/chargers/ID` | chargers and their status |
 | `POST /api/iot/status` with `{"charger_id": 7, "status": "Occupied", "api_key": "..."}` | status report from a sensor |
 
@@ -143,5 +161,5 @@ Version 1 was written in Python (Flask) and came as two Windows apps. It is stil
 ## Credits
 
 Street map © OpenStreetMap contributors. Satellite images: Esri. Country borders: Natural Earth (world-atlas, ISC). Cities:
-GeoNames (CC BY 4.0). Leaflet (BSD-2), Leaflet.markercluster (MIT), Nunjucks (BSD-2), Lucide icons (ISC), Fira Sans and
-Fira Code (SIL OFL). ChargeSpot itself: [MIT](LICENSE).
+GeoNames (CC BY 4.0). Leaflet (BSD-2), Leaflet.markercluster (MIT), Nunjucks (BSD-2), Lucide icons (ISC), Manrope font
+(SIL OFL). ChargeSpot itself: [MIT](LICENSE).

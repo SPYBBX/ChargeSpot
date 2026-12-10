@@ -56,17 +56,17 @@
   {
     "id": "TC07",
     "use_case": "Accounts & Security (S1, S2, S21, S25)",
-    "title": "Visitor is sent to the right login page and back",
+    "title": "Visitor is sent to the login page and back",
     "steps_input": "Visitor opens /reserve and /admin/; then logs in with next=/reserve and with next=//evil.example",
-    "expected_result": "302 to /login and /admin/login; after login back to /reserve; an address on another website is not followed",
+    "expected_result": "302 to /login for both; after login back to /reserve; an address on another website is not followed",
     "status": "Pass",
     "test_file": "test/accounts.test.js"
   },
   {
     "id": "TC08",
     "use_case": "Accounts & Security (S1, S2, S21, S25)",
-    "title": "Administrator logs in on the admin login page",
-    "steps_input": "POST /admin/login admin@chargespot.sa / Admin@123",
+    "title": "Administrator logs in and gets the dashboard",
+    "steps_input": "POST /login with the private administrator email and password",
     "expected_result": "Redirect to /admin/; dashboard page loads (HTTP 200, 'Network dashboard')",
     "status": "Pass",
     "test_file": "test/accounts.test.js"
@@ -74,9 +74,9 @@
   {
     "id": "TC09",
     "use_case": "Accounts & Security (S1, S2, S21, S25)",
-    "title": "Admin cannot use driver pages or driver login",
-    "steps_input": "Logged-in admin requests /reserve and /history; admin credentials posted to the driver login page",
-    "expected_result": "HTTP 403 for driver pages; driver login rejects the admin account (401, 'admin login page')",
+    "title": "Administrator cannot use driver pages",
+    "steps_input": "Logged-in administrator opens /reserve and /history and posts a reservation",
+    "expected_result": "HTTP 403 for all three",
     "status": "Pass",
     "test_file": "test/accounts.test.js"
   },
@@ -580,7 +580,7 @@
     "use_case": "Admin Dashboard, Reports & Backup (S18–S24, S28)",
     "title": "Demo data has a complete history of 3 weeks",
     "steps_input": "Start with the demo data; later change it and press Reset demo data",
-    "expected_result": ">200 reservations over about 3 weeks, revenue equals the sum of the payments, all costs = energy × price, no double-booked charger or driver; the reset brings the 14 stations back",
+    "expected_result": ">200 reservations over about 3 weeks, revenue equals the sum of the payments, all costs = energy × price, no double-booked charger or driver, every review is from a driver who charged at that station; the reset brings the 14 stations back",
     "status": "Pass",
     "test_file": "test/reports.test.js"
   },
@@ -598,7 +598,7 @@
     "use_case": "World Map & Navigation (S4, S9)",
     "title": "World map page opens for guests and drivers",
     "steps_input": "GET /map as a guest, then as the logged-in driver",
-    "expected_result": "HTTP 200 with a labelled map region and the list of points; signed-in driver's connector (CCS2) is known to the map",
+    "expected_result": "HTTP 200 with a labelled map region and the list of points; the driver's connector (CCS2) is known to the map",
     "status": "Pass",
     "test_file": "test/map.test.js"
   },
@@ -669,7 +669,7 @@
     "id": "TC75",
     "use_case": "World Map & Navigation (S4, S9)",
     "title": "Every page of the website opens without an error",
-    "steps_input": "Open 5 pages as a visitor, 15 as the driver and 18 as the administrator with the demo data; then an unknown address",
+    "steps_input": "Open 5 pages as a visitor, 15 as the driver and 20 as the administrator with the demo data; then an unknown address",
     "expected_result": "HTTP 200 for every page and no missing values in the text; unknown address gives HTTP 404",
     "status": "Pass",
     "test_file": "test/map.test.js"
@@ -700,5 +700,86 @@
     "expected_result": "Point shown as 'busy', then 'offline', then 'available'",
     "status": "Pass",
     "test_file": "test/map.test.js"
+  },
+  {
+    "id": "TC79",
+    "use_case": "Accounts & Security (S1, S2, S21, S25)",
+    "title": "Administrator login is private",
+    "steps_input": "Search the public pages for the administrator; start the website without the two secrets or with a short password and try to log in",
+    "expected_result": "No public page shows or names the administrator account; without proper secrets every login is rejected (401)",
+    "status": "Pass",
+    "test_file": "test/accounts.test.js"
+  },
+  {
+    "id": "TC80",
+    "use_case": "Accounts & Security (S1, S2, S21, S25)",
+    "title": "New administrator password ends the old login",
+    "steps_input": "Administrator is logged in; change the secret and start the website again",
+    "expected_result": "The open login ends, the old password gives 401, the new one opens /admin/",
+    "status": "Pass",
+    "test_file": "test/accounts.test.js"
+  },
+  {
+    "id": "TC81",
+    "use_case": "Accounts & Security (S1, S2, S21, S25)",
+    "title": "Login waits after 5 wrong passwords",
+    "steps_input": "Enter 5 wrong passwords, then the right one; try again after 16 minutes",
+    "expected_result": "HTTP 429 \"Please wait 15 minutes\"; other accounts can still log in; login works after the wait",
+    "status": "Pass",
+    "test_file": "test/accounts.test.js"
+  },
+  {
+    "id": "TC82",
+    "use_case": "Station Reviews (extra feature)",
+    "title": "Driver reviews a station after a reservation",
+    "steps_input": "Finish a charge at Olaya Towers, then send 4 stars and \"Easy to find.\"",
+    "expected_result": "Review is on the public station page as \"Ahmed A.\" without full name or email; map shows 4.0 (1)",
+    "status": "Pass",
+    "test_file": "test/reviews.test.js"
+  },
+  {
+    "id": "TC83",
+    "use_case": "Station Reviews (extra feature)",
+    "title": "No review without a reservation",
+    "steps_input": "Send a review as a visitor, as a driver with no reservation, with a cancelled one, then with an active one",
+    "expected_result": "Visitor goes to /login; 400 for the next two; the last one is saved",
+    "status": "Pass",
+    "test_file": "test/reviews.test.js"
+  },
+  {
+    "id": "TC84",
+    "use_case": "Station Reviews (extra feature)",
+    "title": "Wrong review input is rejected",
+    "steps_input": "No stars, 6 stars, 4.5 stars, a comment of 501 characters, then a comment with a script tag",
+    "expected_result": "Four errors and nothing saved; the script tag is shown as normal text and does not run",
+    "status": "Pass",
+    "test_file": "test/reviews.test.js"
+  },
+  {
+    "id": "TC85",
+    "use_case": "Station Reviews (extra feature)",
+    "title": "One review per driver and station",
+    "steps_input": "Review twice, another driver tries to delete it, then the owner deletes it",
+    "expected_result": "The second review replaces the first; only the owner can delete it",
+    "status": "Pass",
+    "test_file": "test/reviews.test.js"
+  },
+  {
+    "id": "TC86",
+    "use_case": "Station Reviews (extra feature)",
+    "title": "Administrator hides a review",
+    "steps_input": "Hide a review as a driver, then as the administrator; show it again",
+    "expected_result": "Driver gets 403; hidden review is not on the page or in the rating, and the change is in the audit history",
+    "status": "Pass",
+    "test_file": "test/reviews.test.js"
+  },
+  {
+    "id": "TC87",
+    "use_case": "Station Reviews (extra feature)",
+    "title": "Average rating and sorting",
+    "steps_input": "Ratings 5 and 2 at one station and 4 at another; search with \"Best rated\"",
+    "expected_result": "Average 3.5; stations are listed 4.0, 3.5, then those without reviews",
+    "status": "Pass",
+    "test_file": "test/reviews.test.js"
   }
 ]
