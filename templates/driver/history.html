@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, pagination %}{% from "icons.html" import icon %}
+{% block title %}History{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My history</h1><p>Reservations, charging sessions and payments.</p></div></div>
+<div class="grid cols-3 mb">
+  <div class="card stat"><div class="label">Completed sessions</div><div class="value">{{ stats.sessions }}</div></div>
+  <div class="card stat green"><div class="label">Energy charged</div><div class="value">{{ stats.energy|num(1) }} kWh</div></div>
+  <div class="card stat"><div class="label">Total paid</div><div class="value">{{ stats.spent|money }}</div></div>
+</div>
+<div class="card">
+  <nav class="tabs" aria-label="History sections">
+    <a href="{{ url_for('driver.history', tab='reservations') }}" class="{{ 'active' if tab == 'reservations' }}">{{ icon('calendar', 16) }}Reservations ({{ data.reservations.total }})</a>
+    <a href="{{ url_for('driver.history', tab='sessions') }}" class="{{ 'active' if tab == 'sessions' }}">{{ icon('battery-charging', 16) }}Charging sessions ({{ data.sessions.total }})</a>
+    <a href="{{ url_for('driver.history', tab='payments') }}" class="{{ 'active' if tab == 'payments' }}">{{ icon('credit-card', 16) }}Payments ({{ data.payments.total }})</a>
+  </nav>
+  <div class="table-wrap">
+  {% if tab == 'sessions' %}
+    <div class="table-wrap"><table><thead><tr><th>#</th><th>Station / charger</th><th>Started</th><th>Stopped</th><th class="num">Energy</th><th class="num">Cost</th><th>Payment</th></tr></thead><tbody>
+    {% for s in data.sessions['items'] %}<tr><td><a href="{{ url_for('driver.session_view', session_id=s.id) }}">{{ s.id }}</a></td>
+      <td>{{ s.station_name }}<br><small>{{ s.code }} · {{ s.connector_type }}</small></td><td>{{ s.start_time|dt }}</td><td>{{ s.end_time|dt }}</td>
+      <td class="num">{{ s.energy_kwh|num(2) }} kWh</td><td class="num">{{ s.cost|money }}</td><td>{{ badge(s.payment_status) }}</td></tr>
+    {% else %}<tr><td colspan="7" class="empty">No charging sessions yet.</td></tr>{% endfor %}</tbody></table></div>
+    {{ pagination(data.sessions, 'driver.history', {'tab': 'sessions'}) }}
+  {% elif tab == 'payments' %}
+    <div class="table-wrap"><table><thead><tr><th>#</th><th>Date</th><th>Station</th><th>Card</th><th>Gateway ref</th><th class="num">Amount</th><th>Status</th></tr></thead><tbody>
+    {% for p in data.payments['items'] %}<tr><td>{{ p.id }}</td><td>{{ p.created_at|dt }}</td><td>{{ p.station_name }} <small>({{ p.code }})</small></td>
+      <td>{{ ('•••• ' ~ p.card_last4) if p.card_last4 else '—' }}</td><td><code>{{ p.gateway_ref or '—' }}</code></td><td class="num">{{ p.amount|money }}</td><td>{{ badge(p.status) }}</td></tr>
+    {% else %}<tr><td colspan="7" class="empty">No payments yet.</td></tr>{% endfor %}</tbody></table></div>
+    {{ pagination(data.payments, 'driver.history', {'tab': 'payments'}) }}
+  {% else %}
+    <div class="table-wrap"><table><thead><tr><th>#</th><th>Station / charger</th><th>Start</th><th>Duration</th><th>Booked</th><th>Status</th></tr></thead><tbody>
+    {% for r in data.reservations['items'] %}<tr><td><a href="{{ url_for('driver.reservation', reservation_id=r.id) }}">{{ r.id }}</a></td>
+      <td>{{ r.station_name }}<br><small>{{ r.code }} · {{ r.connector_type }}</small></td><td>{{ r.start_time|dt }}</td><td>{{ r.duration_min }} min</td>
+      <td>{{ r.created_at|dt }}</td><td>{{ badge(r.status) }}</td></tr>
+    {% else %}<tr><td colspan="6" class="empty">No reservations yet.</td></tr>{% endfor %}</tbody></table></div>
+    {{ pagination(data.reservations, 'driver.history', {'tab': 'reservations'}) }}
+  {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,13 @@
+// Cloudflare settings. "npx wrangler deploy" publishes the website with these.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "chargespot",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "build": { "command": "npm run build", "watch_dir": "templates" },
+  "assets": { "directory": "public" },
+  "durable_objects": { "bindings": [{ "name": "SERVER", "class_name": "ChargeSpotServer" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChargeSpotServer"] }],
+  "observability": { "enabled": true }
+}

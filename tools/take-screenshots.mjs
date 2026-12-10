@@ -1,0 +1,170 @@
+// Takes the pictures in docs/screenshots (1440 x 900) with the Microsoft Edge that is part of Windows.
+// It plays a demo on the local website: a driver books, charges and pays; the administrator manages stations.
+//
+//   npm run dev                          (in another window)
+//   node tools/take-screenshots.mjs
+import { chromium } from "playwright-core";
+
+const BASE = "http://localhost:8787";
+const OUT = "docs/screenshots";
+
+const browser = await chromium.launch({ channel: "msedge" });
+
+/** A new window with its own login. */
+async function openWindow() {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 }, locale: "en-GB",
+    geolocation: { latitude: 24.7136, longitude: 46.6753 }, permissions: ["geolocation"],
+  });
+  const page = await context.newPage();
+  page.on("dialog", (dialog) => dialog.accept());
+  const open = (path) => page.goto(BASE + path);
+  const press = async (name) => {
+    await page.getByRole("button", { name }).first().click();
+    await page.waitForLoadState();
+  };
+  return {
+    page, open, press,
+    async login(path, email, password) {
+      await open(path);
+      await page.fill("#email", email);
+      await page.fill("#password", password);
+      await page.press("#password", "Enter");
+      await page.waitForURL((url) => !url.pathname.endsWith("login"));
+    },
+    async shot(name) {
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `${OUT}/${name}.png` });
+      console.log(name);
+    },
+    /** The map is ready when the streets are loaded. */
+    async mapShot(name) {
+      await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
+      await page.waitForTimeout(2500);
+      await page.mouse.move(5, 300);
+      await this.shot(name);
+    },
+    async findOnMap(text) {
+      await page.fill("#place-q", text);
+      await page.press("#place-q", "Enter");
+      await page.waitForTimeout(1500);
+    },
+  };
+}
+
+// ------------------------------------------------------------------ start with fresh demo data
+const admin = await openWindow();
+await admin.login("/admin/login", "admin@chargespot.sa", "Admin@123");
+await admin.open("/admin/backup");
+await admin.press("Reset demo data");
+const chargerId = (code) => admin.page.evaluate(async (wanted) => {
+  const { chargers } = await (await fetch("/api/chargers")).json();
+  return chargers.find((c) => c.code === wanted).id;
+}, code);
+
+// ------------------------------------------------------------------ driver
+const driver = await openWindow();
+await driver.open("/login");
+await driver.page.fill("#email", "driver@chargespot.sa");
+await driver.shot("01-driver-login");
+await driver.login("/login", "driver@chargespot.sa", "Driver@123");
+await driver.open("/search?district=Al+Olaya&connector=CCS2&sort=distance");
+await driver.shot("02-station-search");
+
+const freeCharger = await driver.page.evaluate(async () => {
+  const { stations } = await (await fetch("/api/stations?connector=CCS2&available=1&district=Al+Olaya")).json();
+  return stations[0].chargers[0].id;
+});
+await driver.open(`/reserve?charger_id=${freeCharger}`);
+const inTenMinutes = new Date(Date.now() + (3 * 60 + 10) * 60000).toISOString().slice(0, 16); // Riyadh time
+await driver.page.fill("#start", inTenMinutes);
+await driver.page.selectOption("#duration", "90");
+await driver.shot("03-reservation-form");
+await driver.press("Confirm reservation");
+await driver.page.waitForURL("**/reservations/*");
+await driver.shot("04-reservation-confirmation");
+await driver.press("Check in");
+await driver.page.waitForURL("**/sessions/*");
+await driver.page.waitForTimeout(2500);
+await driver.shot("05-active-charging-session");
+await driver.page.fill("#energy_kwh", "38.6");
+await driver.press("Stop charging");
+await driver.shot("06-payment-session-summary");
+await driver.open("/history?tab=sessions");
+await driver.shot("07-driver-history");
+await driver.open("/notifications");
+await driver.shot("08-driver-notifications");
+
+// ------------------------------------------------------------------ administrator
+await admin.open("/admin/");
+await admin.shot("09-admin-dashboard");
+await admin.open("/admin/stations");
+await admin.shot("10-admin-stations");
+await admin.open(`/admin/chargers/${await chargerId("KF-02")}`);
+await admin.page.fill("#reason", "Display unresponsive – awaiting technician");
+await admin.press("Flag charger");
+await admin.open(`/admin/chargers/${await chargerId("OT-01")}`);
+await admin.shot("11-admin-charger-edit");
+await admin.open("/admin/reports?period=daily");
+await admin.shot("12-admin-reports");
+await admin.open("/admin/analytics");
+await admin.shot("13-admin-analytics");
+await admin.open("/admin/users");
+await admin.shot("14-admin-users");
+await admin.open("/admin/flagged");
+await admin.shot("15-admin-flagged-audit");
+
+// the sensors of a few chargers report a new status
+for (const [code, status] of [["HT-03", "Occupied"], ["MQ-03", "Occupied"], ["KM-02", "Out of Service"],
+  ["DW-02", "Occupied"], ["MQ-03", "Available"], ["TH-02", "Occupied"], ["HT-03", "Available"]]) {
+  await admin.page.request.post(`${BASE}/api/iot/status`,
+    { data: { charger_id: await chargerId(code), status, api_key: "chargespot-iot-demo-key" } });
+  await admin.page.waitForTimeout(1100);
+}
+await admin.open("/admin/iot");
+await admin.shot("16-iot-feed-status-changed");
+await admin.open("/admin/audit?entity=charger");
+await admin.shot("17-admin-audit-history");
+await admin.open("/admin/backup");
+await admin.press("Create backup now");
+await admin.shot("18-admin-backup");
+
+// ------------------------------------------------------------------ world map
+await driver.open("/map");
+await driver.mapShot("19-driver-world-map");
+await driver.findOnMap("Olaya Towers");
+await driver.mapShot("20-driver-point-navigate");
+
+await admin.open("/admin/map");
+await admin.mapShot("21-admin-network-map");
+const [lat, lng] = [25.0805, 55.1403]; // a click far away from the other points: Dubai
+await admin.page.evaluate(([a, b]) => {
+  window.ChargeSpotMap.setView([a, b], 15, { animate: false });
+  window.ChargeSpotMap.fire("click", { latlng: window.L.latLng(a, b) });
+}, [lat, lng]);
+await admin.page.waitForTimeout(3000);
+await admin.page.fill("#pf-name", "Dubai Marina Chargers");
+await admin.page.fill("#pf-district", "Dubai");
+await admin.page.fill("#pf-address", "Dubai Marina, Dubai, United Arab Emirates");
+await admin.page.locator("label.seg", { hasText: "AC + DC" }).click();
+await admin.page.fill("#pf-dc-count", "4");
+await admin.page.fill("#pf-dc-power", "180");
+await admin.mapShot("22-admin-place-point");
+await admin.press("Place charging point");
+await admin.mapShot("23-admin-point-placed");
+await admin.page.locator("[data-act=move]").click();
+await admin.page.waitForTimeout(800);
+await admin.shot("24-admin-move-point");
+await admin.page.locator("[data-act=cancel-move]").click();
+
+await driver.open("/map");
+await driver.page.waitForTimeout(1500);
+await driver.findOnMap("Dubai Marina");
+await driver.mapShot("25-driver-sees-new-point");
+await admin.open("/admin/map");
+await admin.page.waitForTimeout(1500);
+await admin.page.evaluate(() => { window.ChargeSpotMap.setView([23.5, 47], 3, { animate: false }); });
+await admin.mapShot("26-admin-world-view");
+
+await browser.close();

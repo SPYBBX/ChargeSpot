@@ -6,7 +6,7 @@
     "steps_input": "POST /register name='Nawaf Test', email=nawaf@example.com, phone=+966 50 111 2233, password=Secure123 (confirmed)",
     "expected_result": "Account created with role driver, password stored hashed (not plain text), driver logged in and redirected to profile",
     "status": "Pass",
-    "test_function": "tests.test_accounts::test_TC01_driver_register_valid"
+    "test_file": "test/accounts.test.js"
   },
   {
     "id": "TC02",
@@ -15,7 +15,7 @@
     "steps_input": "POST /register with email driver@chargespot.sa (already registered)",
     "expected_result": "HTTP 400 and message 'An account with this email already exists.'",
     "status": "Pass",
-    "test_function": "tests.test_accounts::test_TC02_driver_register_duplicate_email_rejected"
+    "test_file": "test/accounts.test.js"
   },
   {
     "id": "TC03",
@@ -24,7 +24,7 @@
     "steps_input": "POST /register with password 'abc12' (5 characters)",
     "expected_result": "HTTP 400, message 'Password must be at least 8 characters long.', no user row created",
     "status": "Pass",
-    "test_function": "tests.test_accounts::test_TC03_driver_register_weak_password_rejected"
+    "test_file": "test/accounts.test.js"
   },
   {
     "id": "TC04",
@@ -33,34 +33,34 @@
     "steps_input": "POST /login driver@chargespot.sa / WrongPass1",
     "expected_result": "HTTP 401 'Invalid email or password.'; user stays anonymous (driver pages redirect to login)",
     "status": "Pass",
-    "test_function": "tests.test_accounts::test_TC04_login_wrong_password_rejected"
+    "test_file": "test/accounts.test.js"
   },
   {
     "id": "TC05",
     "use_case": "Accounts & Security (S1, S2, S21, S25)",
     "title": "Deactivated account cannot log in",
-    "steps_input": "Admin deactivates sara@chargespot.sa, then Sara logs in with the correct password",
-    "expected_result": "HTTP 401 with a 'deactivated' message",
+    "steps_input": "Sara is logged in; the admin deactivates sara@chargespot.sa; Sara then logs in with the correct password",
+    "expected_result": "Her open login ends (redirect to login) and the new login gives HTTP 401 with a 'deactivated' message",
     "status": "Pass",
-    "test_function": "tests.test_accounts::test_TC05_deactivated_user_cannot_login"
+    "test_file": "test/accounts.test.js"
   },
   {
     "id": "TC06",
     "use_case": "Accounts & Security (S1, S2, S21, S25)",
     "title": "Driver cannot open admin pages (RBAC)",
-    "steps_input": "Logged-in driver requests /admin/, /admin/stations, /admin/reports, /admin/users",
+    "steps_input": "Logged-in driver requests /admin/, /admin/stations, /admin/reports, /admin/users, /admin/backup",
     "expected_result": "HTTP 403 Forbidden for every admin page",
     "status": "Pass",
-    "test_function": "tests.test_accounts::test_TC06_driver_blocked_from_admin_page"
+    "test_file": "test/accounts.test.js"
   },
   {
     "id": "TC07",
     "use_case": "Accounts & Security (S1, S2, S21, S25)",
-    "title": "Anonymous user is redirected to the login page",
-    "steps_input": "Anonymous GET /reserve and GET /admin/",
-    "expected_result": "302 redirect to /login and /admin/login respectively",
+    "title": "Visitor is sent to the right login page and back",
+    "steps_input": "Visitor opens /reserve and /admin/; then logs in with next=/reserve and with next=//evil.example",
+    "expected_result": "302 to /login and /admin/login; after login back to /reserve; an address on another website is not followed",
     "status": "Pass",
-    "test_function": "tests.test_accounts::test_TC07_anonymous_redirected_to_login"
+    "test_file": "test/accounts.test.js"
   },
   {
     "id": "TC08",
@@ -69,7 +69,7 @@
     "steps_input": "POST /admin/login admin@chargespot.sa / Admin@123",
     "expected_result": "Redirect to /admin/; dashboard page loads (HTTP 200, 'Network dashboard')",
     "status": "Pass",
-    "test_function": "tests.test_accounts::test_TC08_admin_login_works"
+    "test_file": "test/accounts.test.js"
   },
   {
     "id": "TC09",
@@ -78,7 +78,7 @@
     "steps_input": "Logged-in admin requests /reserve and /history; admin credentials posted to the driver login page",
     "expected_result": "HTTP 403 for driver pages; driver login rejects the admin account (401, 'admin login page')",
     "status": "Pass",
-    "test_function": "tests.test_accounts::test_TC09_admin_blocked_from_driver_pages_and_wrong_login_page"
+    "test_file": "test/accounts.test.js"
   },
   {
     "id": "TC10",
@@ -87,16 +87,16 @@
     "steps_input": "POST /register email='not-an-email'",
     "expected_result": "HTTP 400, 'Please enter a valid email address.' shown inline next to the email field (aria-invalid)",
     "status": "Pass",
-    "test_function": "tests.test_accounts::test_TC10_register_invalid_email_rejected"
+    "test_file": "test/accounts.test.js"
   },
   {
     "id": "TC11",
     "use_case": "Accounts & Security (S1, S2, S21, S25)",
-    "title": "Forms are protected by a CSRF token",
-    "steps_input": "With CSRF enabled: POST /login without token; then with the token rendered in the login form; then logout with a forged token",
-    "expected_result": "Missing/forged token -> HTTP 400; valid rendered token -> login succeeds (302)",
+    "title": "Forms need a valid form token and a changed cookie is refused",
+    "steps_input": "POST /login without a token; then with the token from the login form; logout with a forged token; admin page with a changed login cookie",
+    "expected_result": "No token or a forged token gives HTTP 400; the real token works (302); the changed cookie is not accepted",
     "status": "Pass",
-    "test_function": "tests.test_accounts::test_TC11_csrf_token_required_on_forms"
+    "test_file": "test/accounts.test.js"
   },
   {
     "id": "TC12",
@@ -105,7 +105,7 @@
     "steps_input": "Driver (CCS2) reserves OT-01 (CCS2) for 2026-12-01 11:00, 60 min (clock 10:00)",
     "expected_result": "Reservation 'Reserved' 11:00–12:00, charger status 'Reserved', booking-confirmation notification created",
     "status": "Pass",
-    "test_function": "tests.test_uc01_reservation::test_TC12_reserve_valid_holds_charger_and_confirms"
+    "test_file": "test/reservations.test.js"
   },
   {
     "id": "TC13",
@@ -114,7 +114,7 @@
     "steps_input": "OT-01 booked 11:00–12:00; second driver requests OT-01 11:30–12:30",
     "expected_result": "Rejected with 'already booked'; still only 1 reservation in the database",
     "status": "Pass",
-    "test_function": "tests.test_uc01_reservation::test_TC13_reserve_overlap_rejected"
+    "test_file": "test/reservations.test.js"
   },
   {
     "id": "TC14",
@@ -123,7 +123,7 @@
     "steps_input": "Sara (Type 2) reserves MR-03 (Out of Service)",
     "expected_result": "Rejected with 'out of service'",
     "status": "Pass",
-    "test_function": "tests.test_uc01_reservation::test_TC14_reserve_out_of_service_charger_rejected"
+    "test_file": "test/reservations.test.js"
   },
   {
     "id": "TC15",
@@ -132,16 +132,16 @@
     "steps_input": "Driver with CCS2 vehicle reserves OT-03 (Type 2)",
     "expected_result": "Rejected with 'not compatible'",
     "status": "Pass",
-    "test_function": "tests.test_uc01_reservation::test_TC15_reserve_incompatible_connector_rejected"
+    "test_file": "test/reservations.test.js"
   },
   {
     "id": "TC16",
     "use_case": "UC-01 Reserve Charging Slot",
-    "title": "Reservation in the past is rejected",
-    "steps_input": "Start time 09:00 when clock is 10:00",
-    "expected_result": "Rejected with 'in the past'",
+    "title": "Wrong start time is rejected",
+    "steps_input": "Start 09:00 when the clock is 10:00; start in 31 days; 31 February",
+    "expected_result": "Rejected with 'in the past', 'at most 30 days' and 'not a valid date'",
     "status": "Pass",
-    "test_function": "tests.test_uc01_reservation::test_TC16_reserve_past_time_rejected"
+    "test_file": "test/reservations.test.js"
   },
   {
     "id": "TC17",
@@ -150,7 +150,7 @@
     "steps_input": "Durations 20 min and 300 min",
     "expected_result": "Both rejected with a Duration validation message",
     "status": "Pass",
-    "test_function": "tests.test_uc01_reservation::test_TC17_reserve_invalid_duration_rejected"
+    "test_file": "test/reservations.test.js"
   },
   {
     "id": "TC18",
@@ -159,7 +159,7 @@
     "steps_input": "Reservation 11:00; expiry check at 11:15 then 11:16 without check-in",
     "expected_result": "Nothing expires at 11:15; at 11:16 status 'Expired', charger 'Available', no-show notification sent",
     "status": "Pass",
-    "test_function": "tests.test_uc01_reservation::test_TC18_no_show_expiry_releases_charger"
+    "test_file": "test/reservations.test.js"
   },
   {
     "id": "TC19",
@@ -168,7 +168,7 @@
     "steps_input": "Driver cancels reservation on OT-01",
     "expected_result": "Status 'Cancelled', charger 'Available', cancellation notification sent",
     "status": "Pass",
-    "test_function": "tests.test_uc01_reservation::test_TC19_cancel_releases_charger"
+    "test_file": "test/reservations.test.js"
   },
   {
     "id": "TC20",
@@ -177,7 +177,7 @@
     "steps_input": "OT-01 has 13:00–14:00 (Sara) and 11:00–12:00 (driver); driver moves to 12:30–13:30",
     "expected_result": "Rejected with 'already booked'; original 11:00 start kept",
     "status": "Pass",
-    "test_function": "tests.test_uc01_reservation::test_TC20_modify_with_overlap_rejected"
+    "test_file": "test/reservations.test.js"
   },
   {
     "id": "TC21",
@@ -186,16 +186,16 @@
     "steps_input": "Move 11:00/60 min reservation to 14:00 for 90 min",
     "expected_result": "Reservation becomes 14:00–15:30, 90 min",
     "status": "Pass",
-    "test_function": "tests.test_uc01_reservation::test_TC21_modify_valid_updates_window"
+    "test_file": "test/reservations.test.js"
   },
   {
     "id": "TC22",
     "use_case": "UC-01 Reserve Charging Slot",
-    "title": "Concurrent requests for the same slot cannot double-book",
-    "steps_input": "Two drivers in two threads (separate DB connections) reserve KF-01 11:00–12:00 at the same instant",
-    "expected_result": "Exactly one succeeds and one is rejected; exactly 1 active reservation on KF-01 (BEGIN IMMEDIATE transaction)",
+    "title": "Two drivers cannot book the same slot at the same moment",
+    "steps_input": "Two logged-in drivers send the reserve form for KF-01 11:00–12:00 at the same time",
+    "expected_result": "One gets the booking (302) and the other is rejected (400); exactly 1 active reservation on KF-01",
     "status": "Pass",
-    "test_function": "tests.test_uc01_reservation::test_TC22_concurrent_double_booking_prevented"
+    "test_file": "test/reservations.test.js"
   },
   {
     "id": "TC23",
@@ -204,7 +204,7 @@
     "steps_input": "POST /reserve charger OT-02, start 2026-12-01T11:00, 90 min; then an overlapping POST at 11:30",
     "expected_result": "First: redirect to confirmation page showing 'Booking confirmed'; second: HTTP 400 'Reservation rejected'",
     "status": "Pass",
-    "test_function": "tests.test_uc01_reservation::test_TC23_reserve_through_web_form"
+    "test_file": "test/reservations.test.js"
   },
   {
     "id": "TC24",
@@ -213,7 +213,7 @@
     "steps_input": "Reservation 11:00; check in at 10:50",
     "expected_result": "Session created with start 10:50, reservation 'Checked In', charger 'Occupied'",
     "status": "Pass",
-    "test_function": "tests.test_uc02_charging::test_TC24_checkin_within_window_starts_session"
+    "test_file": "test/charging.test.js"
   },
   {
     "id": "TC25",
@@ -222,7 +222,7 @@
     "steps_input": "Reservation 11:00; check in at 10:44",
     "expected_result": "Rejected with 'Too early'; charger stays 'Reserved'",
     "status": "Pass",
-    "test_function": "tests.test_uc02_charging::test_TC25_checkin_too_early_rejected"
+    "test_file": "test/charging.test.js"
   },
   {
     "id": "TC26",
@@ -231,7 +231,7 @@
     "steps_input": "Reservation 11:00; check in at 11:20",
     "expected_result": "Rejected with 'expired'; reservation 'Expired', charger 'Available'",
     "status": "Pass",
-    "test_function": "tests.test_uc02_charging::test_TC26_checkin_after_expiry_rejected"
+    "test_file": "test/charging.test.js"
   },
   {
     "id": "TC27",
@@ -240,7 +240,7 @@
     "steps_input": "Charge on OT-01 (SAR 1.20/kWh), stop with meter reading 23.5 kWh",
     "expected_result": "energy_kwh 23.5, cost SAR 28.20, payment approved",
     "status": "Pass",
-    "test_function": "tests.test_uc02_charging::test_TC27_stop_cost_is_energy_times_price"
+    "test_file": "test/charging.test.js"
   },
   {
     "id": "TC28",
@@ -249,7 +249,7 @@
     "steps_input": "OT-02 (60 kW, SAR 1.05/kWh), stop after 30 min with no meter reading",
     "expected_result": "energy 30.0 kWh, cost SAR 31.50",
     "status": "Pass",
-    "test_function": "tests.test_uc02_charging::test_TC28_stop_without_reading_uses_power_times_time"
+    "test_file": "test/charging.test.js"
   },
   {
     "id": "TC29",
@@ -258,7 +258,7 @@
     "steps_input": "Driver with card ending 4242 charges 10 kWh on OT-01",
     "expected_result": "Payment 'Success' SAR 12.00 card 4242, session 'Paid', reservation 'Completed', charger 'Available', payment notification",
     "status": "Pass",
-    "test_function": "tests.test_uc02_charging::test_TC29_payment_success_stored_and_notified"
+    "test_file": "test/charging.test.js"
   },
   {
     "id": "TC30",
@@ -267,7 +267,7 @@
     "steps_input": "Driver saves card 4000 1234 5678 0000 (gateway declines *0000) and charges 10 kWh",
     "expected_result": "Payment 'Failed', session payment_status 'Failed', cost still SAR 12.00, charger released",
     "status": "Pass",
-    "test_function": "tests.test_uc02_charging::test_TC30_declined_card_payment_failed"
+    "test_file": "test/charging.test.js"
   },
   {
     "id": "TC31",
@@ -276,7 +276,7 @@
     "steps_input": "Sara (no card) charges on OT-03 and stops with 8 kWh via POST /sessions/<id>/stop",
     "expected_result": "Page shows 'No saved payment method'; session stored with cost SAR 6.00 and payment 'Failed'",
     "status": "Pass",
-    "test_function": "tests.test_uc02_charging::test_TC31_no_saved_card_payment_failed_with_error"
+    "test_file": "test/charging.test.js"
   },
   {
     "id": "TC32",
@@ -285,7 +285,7 @@
     "steps_input": "Sara's payment fails, she saves card ending 1111 and retries",
     "expected_result": "Retry approved; payments for the session are [Failed, Success]",
     "status": "Pass",
-    "test_function": "tests.test_uc02_charging::test_TC32_retry_payment_after_adding_card"
+    "test_file": "test/charging.test.js"
   },
   {
     "id": "TC33",
@@ -294,7 +294,7 @@
     "steps_input": "POST /admin/stations/new 'Al Yasmin Mall Chargers', Al Yasmin, 24.8263, 46.6400",
     "expected_result": "Station saved and listed on /admin/stations",
     "status": "Pass",
-    "test_function": "tests.test_uc03_stations::test_TC33_admin_creates_station"
+    "test_file": "test/stations.test.js"
   },
   {
     "id": "TC34",
@@ -303,7 +303,7 @@
     "steps_input": "Empty name; latitude 200",
     "expected_result": "HTTP 400 'Station name is required.' / 'Latitude must be at most 90.'; no station added",
     "status": "Pass",
-    "test_function": "tests.test_uc03_stations::test_TC34_invalid_station_rejected"
+    "test_file": "test/stations.test.js"
   },
   {
     "id": "TC35",
@@ -312,16 +312,16 @@
     "steps_input": "Add charger code ym-01, CCS2, DC, 150 kW, SAR 1.25/kWh, Available",
     "expected_result": "Charger saved as YM-01, CCS2, DC, 150 kW, 1.25, Available",
     "status": "Pass",
-    "test_function": "tests.test_uc03_stations::test_TC35_add_charger_with_details"
+    "test_file": "test/stations.test.js"
   },
   {
     "id": "TC36",
     "use_case": "UC-03 Manage Station and Chargers",
     "title": "Charger with an invalid price is rejected",
-    "steps_input": "Price 0, -1 and 'abc'",
+    "steps_input": "Price 0, -1, 'abc' and 0.001",
     "expected_result": "HTTP 400 with a 'Price per kWh' message each time; no charger added",
     "status": "Pass",
-    "test_function": "tests.test_uc03_stations::test_TC36_add_charger_invalid_price_rejected"
+    "test_file": "test/stations.test.js"
   },
   {
     "id": "TC37",
@@ -330,7 +330,7 @@
     "steps_input": "Set KF-02 to Out of Service, then back to Available",
     "expected_result": "Status changes accordingly",
     "status": "Pass",
-    "test_function": "tests.test_uc03_stations::test_TC37_admin_updates_charger_status"
+    "test_file": "test/stations.test.js"
   },
   {
     "id": "TC38",
@@ -339,7 +339,7 @@
     "steps_input": "Flag KF-01 with reason 'Cable damaged', search CCS2; then unflag",
     "expected_result": "Flag + reason stored, KF-01 absent from search and listed on /admin/flagged; visible again after unflag",
     "status": "Pass",
-    "test_function": "tests.test_uc03_stations::test_TC38_flag_charger_hides_it_from_search"
+    "test_file": "test/stations.test.js"
   },
   {
     "id": "TC39",
@@ -348,7 +348,7 @@
     "steps_input": "Delete a new station without history; delete Hittin station that has a completed session",
     "expected_result": "Station without history removed; station with history archived (inactive, hidden from search, sessions kept)",
     "status": "Pass",
-    "test_function": "tests.test_uc03_stations::test_TC39_delete_station"
+    "test_file": "test/stations.test.js"
   },
   {
     "id": "TC40",
@@ -357,7 +357,7 @@
     "steps_input": "Admin changes OT-02 price 1.05 -> 1.15, then status Available -> Out of Service",
     "expected_result": "Audit rows (update price_per_kwh 1.05->1.15) and (status Available->Out of Service) with admin id and time",
     "status": "Pass",
-    "test_function": "tests.test_uc03_stations::test_TC40_audit_history_row_written"
+    "test_file": "test/stations.test.js"
   },
   {
     "id": "TC41",
@@ -366,7 +366,7 @@
     "steps_input": "Driver has OT-01 at 12:00; admin sets OT-01 Out of Service",
     "expected_result": "Reservation 'Cancelled' and driver notified ('out of service')",
     "status": "Pass",
-    "test_function": "tests.test_uc03_stations::test_TC41_out_of_service_cancels_upcoming_reservations"
+    "test_file": "test/stations.test.js"
   },
   {
     "id": "TC42",
@@ -375,7 +375,7 @@
     "steps_input": "Search from Al Olaya, connector CHAdeMO",
     "expected_result": "Exactly OT-04, MQ-03, RW-03 returned",
     "status": "Pass",
-    "test_function": "tests.test_search::test_TC42_search_filter_by_connector"
+    "test_file": "test/search.test.js"
   },
   {
     "id": "TC43",
@@ -384,7 +384,7 @@
     "steps_input": "OT-01 Reserved, OT-02 Occupied; search with and without the toggle",
     "expected_result": "Toggle hides OT-01/OT-02; MR-03 (Out of Service) and RW-04 (flagged) never listed; 17 available chargers",
     "status": "Pass",
-    "test_function": "tests.test_search::test_TC43_search_only_available_excludes_busy"
+    "test_file": "test/search.test.js"
   },
   {
     "id": "TC44",
@@ -393,7 +393,7 @@
     "steps_input": "Search from Al Malqa sorted by distance",
     "expected_result": "Distances ascending, nearest is Al Malqa Plaza (<1 km); haversine Riyadh–Jeddah ≈ 846 km",
     "status": "Pass",
-    "test_function": "tests.test_search::test_TC44_search_distance_sort_order"
+    "test_file": "test/search.test.js"
   },
   {
     "id": "TC45",
@@ -402,16 +402,16 @@
     "steps_input": "Max price 0.75 SAR/kWh",
     "expected_result": "Only OT-03, MQ-02, MQ-04, HT-03, MR-01 (all ≤ 0.75)",
     "status": "Pass",
-    "test_function": "tests.test_search::test_TC45_search_max_price_filter"
+    "test_file": "test/search.test.js"
   },
   {
     "id": "TC46",
     "use_case": "Search & Filter (S9)",
     "title": "Sort by price and combined filters on the search page",
-    "steps_input": "Sort by price; GET /search?district=Al Rawdah&connector=CCS2&max_price=1.0",
-    "expected_result": "Station minimum prices ascending; page shows RW-02 (0.98) and not RW-01 (1.45)",
+    "steps_input": "Sort by price; GET /search?district=Al Rawdah&connector=CCS2&max_price=1.0; then an unknown district",
+    "expected_result": "Station minimum prices ascending; page shows RW-02 (0.98) and not RW-01 (1.45); unknown district gives HTTP 400",
     "status": "Pass",
-    "test_function": "tests.test_search::test_TC46_search_sort_by_price_and_page"
+    "test_file": "test/search.test.js"
   },
   {
     "id": "TC47",
@@ -420,7 +420,7 @@
     "steps_input": "Plate 'xyz-987', Type 2, 64.5 kWh",
     "expected_result": "Saved as 'XYZ 987', Type 2, 64.5 kWh",
     "status": "Pass",
-    "test_function": "tests.test_profile::test_TC47_save_vehicle_valid"
+    "test_file": "test/profile.test.js"
   },
   {
     "id": "TC48",
@@ -429,7 +429,7 @@
     "steps_input": "Plates '1234ABC', 'ABCD 12', 'AB', ''",
     "expected_result": "HTTP 400 with inline plate error; stored plate unchanged",
     "status": "Pass",
-    "test_function": "tests.test_profile::test_TC48_invalid_plate_rejected"
+    "test_file": "test/profile.test.js"
   },
   {
     "id": "TC49",
@@ -438,7 +438,7 @@
     "steps_input": "Battery 5, 250, 'abc'",
     "expected_result": "HTTP 400 'Battery capacity' message for each",
     "status": "Pass",
-    "test_function": "tests.test_profile::test_TC49_battery_capacity_range_validated"
+    "test_file": "test/profile.test.js"
   },
   {
     "id": "TC50",
@@ -447,16 +447,16 @@
     "steps_input": "Card 4111 1111 1111 1234, expiry 09/30",
     "expected_result": "Row has last4 1234, expiry, gateway token; full number not stored or displayed",
     "status": "Pass",
-    "test_function": "tests.test_profile::test_TC50_save_card_stores_only_last4"
+    "test_file": "test/profile.test.js"
   },
   {
     "id": "TC51",
     "use_case": "Profile & Payment Method (S3, S15)",
     "title": "Invalid or expired cards are rejected",
-    "steps_input": "Card number '1234'; card with expiry 01/20",
-    "expected_result": "HTTP 400 '13 to 19 digits' / 'expired'",
+    "steps_input": "Card number '1234'; expiry 01/20; expiry 13/30",
+    "expected_result": "HTTP 400 '13 to 19 digits' / 'expired' / 'MM/YY'",
     "status": "Pass",
-    "test_function": "tests.test_profile::test_TC51_invalid_card_rejected"
+    "test_file": "test/profile.test.js"
   },
   {
     "id": "TC52",
@@ -465,7 +465,7 @@
     "steps_input": "POST /api/iot/status {charger HT-03, Occupied, valid api_key}",
     "expected_result": "HTTP 200 applied, charger Occupied, iot_events row (applied=1) and IoT audit row Available->Occupied",
     "status": "Pass",
-    "test_function": "tests.test_iot::test_TC52_iot_valid_status_update"
+    "test_file": "test/iot.test.js"
   },
   {
     "id": "TC53",
@@ -474,7 +474,7 @@
     "steps_input": "POST /api/iot/status with api_key 'wrong' and with no key",
     "expected_result": "HTTP 401; status unchanged; no IoT event stored",
     "status": "Pass",
-    "test_function": "tests.test_iot::test_TC53_iot_bad_api_key_rejected"
+    "test_file": "test/iot.test.js"
   },
   {
     "id": "TC54",
@@ -483,16 +483,16 @@
     "steps_input": "OT-01 reserved; IoT reports Available",
     "expected_result": "HTTP 409 applied=false; charger stays Reserved; event logged with applied=0 and reason",
     "status": "Pass",
-    "test_function": "tests.test_iot::test_TC54_iot_cannot_set_available_over_active_reservation"
+    "test_file": "test/iot.test.js"
   },
   {
     "id": "TC55",
     "use_case": "IoT Status Feed (S8)",
     "title": "IoT payload validation",
-    "steps_input": "status 'Broken'; unknown charger_id 9999",
-    "expected_result": "HTTP 400 and HTTP 404",
+    "steps_input": "status 'Broken'; unknown charger_id 9999; charger_id 'x'",
+    "expected_result": "HTTP 400, HTTP 404 and HTTP 400",
     "status": "Pass",
-    "test_function": "tests.test_iot::test_TC55_iot_invalid_payload_rejected"
+    "test_file": "test/iot.test.js"
   },
   {
     "id": "TC56",
@@ -501,7 +501,7 @@
     "steps_input": "GET /api/stations?connector=GB/T&available=1",
     "expected_result": "JSON with chargers KF-03 and HT-01 and distance_km per station",
     "status": "Pass",
-    "test_function": "tests.test_iot::test_TC56_api_stations_filter_json"
+    "test_file": "test/iot.test.js"
   },
   {
     "id": "TC57",
@@ -510,7 +510,7 @@
     "steps_input": "Paid session 10 kWh (SAR 12.00), failed session 4 kWh, 1 upcoming reservation; view at 15:00",
     "expected_result": "6 stations, 21 chargers, 2 sessions today, revenue SAR 12.00, 14 kWh, 1 upcoming, status counts 19/0/1/1, 1 flagged",
     "status": "Pass",
-    "test_function": "tests.test_admin_reports::test_TC57_dashboard_numbers_match_data"
+    "test_file": "test/reports.test.js"
   },
   {
     "id": "TC58",
@@ -519,7 +519,7 @@
     "steps_input": "OT-01 reserved 11:00–12:00, charging 11:00–11:30; utilization over 7 days (168 h)",
     "expected_result": "OT-01 occupied 0.5 h, reserved 0.5 h, occupancy 0.3%, utilization 0.6%; station 0.1%; idle charger 0%",
     "status": "Pass",
-    "test_function": "tests.test_admin_reports::test_TC58_utilization_calculation"
+    "test_file": "test/reports.test.js"
   },
   {
     "id": "TC59",
@@ -528,7 +528,7 @@
     "steps_input": "Sessions: 1 Dec SAR 12.00, 2 Dec SAR 21.00, 8 Dec SAR 6.00",
     "expected_result": "Daily rows 12/21/6, total SAR 39.00, 3 sessions, 35 kWh; weekly 33.00 + 6.00; monthly Dec 39.00",
     "status": "Pass",
-    "test_function": "tests.test_admin_reports::test_TC59_daily_weekly_monthly_report_totals"
+    "test_file": "test/reports.test.js"
   },
   {
     "id": "TC60",
@@ -537,7 +537,7 @@
     "steps_input": "GET /admin/reports.csv?period=weekly",
     "expected_result": "text/csv attachment, header row, 12 weekly rows, TOTAL row 3 sessions SAR 39.00",
     "status": "Pass",
-    "test_function": "tests.test_admin_reports::test_TC60_report_csv_download"
+    "test_file": "test/reports.test.js"
   },
   {
     "id": "TC61",
@@ -546,25 +546,25 @@
     "steps_input": "1 Dec: 2 bookings (1 cancelled, 1 no-show); 2 Dec: 1 booking",
     "expected_result": "14 daily rows; 1 Dec = 2 reservations / 1 cancellation / 1 no-show; 2 Dec = 1/0; rate 33.3%",
     "status": "Pass",
-    "test_function": "tests.test_admin_reports::test_TC61_reservation_cancellation_trends"
+    "test_file": "test/reports.test.js"
   },
   {
     "id": "TC62",
     "use_case": "Admin Dashboard, Reports & Backup (S18–S24, S28)",
     "title": "Database backup is created and downloadable",
     "steps_input": "Admin clicks 'Create backup now' then downloads it",
-    "expected_result": "backups/chargespot-20261201-100000.db created (valid SQLite with 6 stations); download works; path traversal 404",
+    "expected_result": "chargespot-20261201-100000.json is saved and listed; the download has all tables with 6 stations and 21 chargers and no password hashes; an unknown name gives 404",
     "status": "Pass",
-    "test_function": "tests.test_admin_reports::test_TC62_backup_file_created_and_downloadable"
+    "test_file": "test/reports.test.js"
   },
   {
     "id": "TC63",
     "use_case": "Admin Dashboard, Reports & Backup (S18–S24, S28)",
-    "title": "Database can be restored from a backup",
-    "steps_input": "Take backup, modify data, restore backup to a database file",
-    "expected_result": "Restored database contains the pre-change data",
+    "title": "Restoring a backup brings everything back",
+    "steps_input": "Create a backup, change all station names, delete the payments and notifications, then press Restore",
+    "expected_result": "Every table is the same as at the time of the backup",
     "status": "Pass",
-    "test_function": "tests.test_admin_reports::test_TC63_restore_from_backup"
+    "test_file": "test/reports.test.js"
   },
   {
     "id": "TC64",
@@ -573,16 +573,16 @@
     "steps_input": "Search users 'sara'; deactivate and reactivate Sara; admin tries to deactivate own account",
     "expected_result": "Filtered list; is_active toggles 0 -> 1; self-deactivation refused",
     "status": "Pass",
-    "test_function": "tests.test_admin_reports::test_TC64_admin_user_management"
+    "test_file": "test/reports.test.js"
   },
   {
     "id": "TC65",
     "use_case": "Admin Dashboard, Reports & Backup (S18–S24, S28)",
-    "title": "Demo seed creates consistent 3-week history",
-    "steps_input": "Create app with demo seed at fixed clock",
-    "expected_result": ">200 reservations over ~3 weeks, dashboard revenue equals SQL sum, all costs = energy × price, no double-booked charger",
+    "title": "Demo data has a complete history of 3 weeks",
+    "steps_input": "Start with the demo data; later change it and press Reset demo data",
+    "expected_result": ">200 reservations over about 3 weeks, revenue equals the sum of the payments, all costs = energy × price, no double-booked charger or driver; the reset brings the 14 stations back",
     "status": "Pass",
-    "test_function": "tests.test_admin_reports::test_TC65_demo_seed_history_consistent"
+    "test_file": "test/reports.test.js"
   },
   {
     "id": "TC66",
@@ -591,7 +591,7 @@
     "steps_input": "Anonymous GET /api/map/points",
     "expected_result": "6 points; Olaya Towers at 24.711000,46.674500, type AC+DC, 4 of 4 free; no admin-only fields",
     "status": "Pass",
-    "test_function": "tests.test_map::test_TC66_map_api_lists_points_with_exact_coordinates"
+    "test_file": "test/map.test.js"
   },
   {
     "id": "TC67",
@@ -600,7 +600,7 @@
     "steps_input": "GET /map as a guest, then as the logged-in driver",
     "expected_result": "HTTP 200 with a labelled map region and the list of points; signed-in driver's connector (CCS2) is known to the map",
     "status": "Pass",
-    "test_function": "tests.test_map::test_TC67_map_page_for_guests_and_drivers"
+    "test_file": "test/map.test.js"
   },
   {
     "id": "TC68",
@@ -609,7 +609,7 @@
     "steps_input": "POST /admin/api/points at 21.5433, 39.1728 'Jeddah Central Chargers', 2 × AC Type 2 22 kW 0.85 SAR",
     "expected_result": "HTTP 201; station at the exact coordinates with chargers JCC-01, JCC-02 (AC, Available); audit 'create'; point visible to drivers",
     "status": "Pass",
-    "test_function": "tests.test_map::test_TC68_admin_places_ac_point_by_clicking_map"
+    "test_file": "test/map.test.js"
   },
   {
     "id": "TC69",
@@ -618,7 +618,7 @@
     "steps_input": "POST /admin/api/points with 2 × AC Type 2 and 3 × DC CHAdeMO 50 kW",
     "expected_result": "HTTP 201; point type AC+DC with 5 chargers of the right current and connector",
     "status": "Pass",
-    "test_function": "tests.test_map::test_TC69_admin_places_ac_and_dc_point"
+    "test_file": "test/map.test.js"
   },
   {
     "id": "TC70",
@@ -627,7 +627,7 @@
     "steps_input": "Latitude 95; longitude 200; empty name; no chargers; AC with CCS2; AC 350 kW",
     "expected_result": "HTTP 400 with the message and the field for each case; no station created",
     "status": "Pass",
-    "test_function": "tests.test_map::test_TC70_invalid_point_rejected"
+    "test_file": "test/map.test.js"
   },
   {
     "id": "TC71",
@@ -636,7 +636,7 @@
     "steps_input": "Guest and driver call the place, move and remove endpoints",
     "expected_result": "Guest redirected to admin login (302), driver gets 403; nothing changes",
     "status": "Pass",
-    "test_function": "tests.test_map::test_TC71_only_admin_can_change_points"
+    "test_file": "test/map.test.js"
   },
   {
     "id": "TC72",
@@ -645,7 +645,7 @@
     "steps_input": "POST /admin/api/points/{id}/move 24.770123, 46.598765; then latitude -91",
     "expected_result": "Coordinates saved exactly, audit records latitude and longitude changes; invalid latitude rejected (400)",
     "status": "Pass",
-    "test_function": "tests.test_map::test_TC72_admin_moves_point"
+    "test_file": "test/map.test.js"
   },
   {
     "id": "TC73",
@@ -654,51 +654,51 @@
     "steps_input": "Remove a new point; remove Olaya Towers after a reservation exists",
     "expected_result": "New point deleted; point with booking history archived; both disappear from the drivers' map",
     "status": "Pass",
-    "test_function": "tests.test_map::test_TC73_admin_removes_point"
+    "test_file": "test/map.test.js"
   },
   {
     "id": "TC74",
     "use_case": "World Map & Navigation (S4, S9)",
     "title": "Navigate opens Google Maps at the exact coordinates",
     "steps_input": "Read KAFD Fast Charge from the map API and open its station page",
-    "expected_result": "Link https://www.google.com/maps/dir/?api=1&destination=24.762500,46.640500 and coordinates shown on the page",
+    "expected_result": "Link https://www.google.com/maps/dir/?api=1&destination=24.762500,46.640500, opens in a new tab, and the coordinates are shown on the page",
     "status": "Pass",
-    "test_function": "tests.test_map::test_TC74_navigate_opens_google_maps_at_exact_coordinates"
+    "test_file": "test/map.test.js"
   },
   {
     "id": "TC75",
     "use_case": "World Map & Navigation (S4, S9)",
-    "title": "Desktop app opens only Google Maps links in the browser",
-    "steps_input": "POST /api/desktop/open with a Google Maps link, then other links; same call in the web version",
-    "expected_result": "Google Maps link opened (200); other links 400; web version 404",
+    "title": "Every page of the website opens without an error",
+    "steps_input": "Open 5 pages as a visitor, 15 as the driver and 18 as the administrator with the demo data; then an unknown address",
+    "expected_result": "HTTP 200 for every page and no missing values in the text; unknown address gives HTTP 404",
     "status": "Pass",
-    "test_function": "tests.test_map::test_TC75_desktop_opens_only_google_maps_links"
+    "test_file": "test/map.test.js"
   },
   {
     "id": "TC76",
     "use_case": "World Map & Navigation (S4, S9)",
-    "title": "Driver app and admin app are separate apps",
-    "steps_input": "Start the app in driver mode and in admin mode",
-    "expected_result": "Driver app opens on /map, admin pages 404; admin app opens on /admin/map, driver pages 404; own login cookie",
+    "title": "Drivers and administrators each get their own part of the website",
+    "steps_input": "Open the start page, the map and the other role's pages as a driver and as an administrator",
+    "expected_result": "Driver goes to /home and has no admin links; administrator goes to /admin/ and gets the admin map; the other role's pages give HTTP 403",
     "status": "Pass",
-    "test_function": "tests.test_map::test_TC76_driver_app_and_admin_app_are_separate"
+    "test_file": "test/map.test.js"
   },
   {
     "id": "TC77",
     "use_case": "World Map & Navigation (S4, S9)",
-    "title": "Map changes are protected by a CSRF token",
-    "steps_input": "CSRF on: place a point with no token, a forged token, then the real token",
+    "title": "Map changes need the form token",
+    "steps_input": "Place a point with no token, a forged token, then the real token",
     "expected_result": "400, 400, then 201 Created",
     "status": "Pass",
-    "test_function": "tests.test_map::test_TC77_point_changes_need_csrf_token"
+    "test_file": "test/map.test.js"
   },
   {
     "id": "TC78",
     "use_case": "World Map & Navigation (S4, S9)",
     "title": "Pin status follows the charger statuses",
-    "steps_input": "Set all Al Murabba chargers to Occupied, then Out of Service",
-    "expected_result": "Point shown as 'busy' (0 free), then 'offline'",
+    "steps_input": "Set all Al Murabba chargers to Occupied, then Out of Service, then Available",
+    "expected_result": "Point shown as 'busy', then 'offline', then 'available'",
     "status": "Pass",
-    "test_function": "tests.test_map::test_TC78_point_status_follows_chargers"
+    "test_file": "test/map.test.js"
   }
 ]

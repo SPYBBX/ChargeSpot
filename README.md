@@ -1,285 +1,147 @@
 # ChargeSpot – Electric Vehicle Charging Station Management System
 
-ChargeSpot puts electric-vehicle charging points on a **world map**. It comes as two Windows apps, installed
-together by one setup file (`ChargeSpot-Setup.exe`), that share one database:
+ChargeSpot is a website that puts electric-vehicle charging points on a **world map**. It is the team project of
+**CS 1350 Software Engineering 1**. The code is here on GitHub and the website runs on Cloudflare.
 
-| App | Who | What it does |
-|-----|-----|--------------|
-| **ChargeSpot** | drivers | World map of every charging point (AC, DC or AC + DC) with live availability. Click a point and press **Navigate with Google Maps** – Google Maps opens with directions to the point's exact coordinates. Signed-in drivers can also reserve a charger, check in, charge and pay per kWh. |
-| **ChargeSpot Admin** | administrators | **Click anywhere on the world map to place a new charging point** – choose AC, DC or AC + DC, how many chargers, connector, power and price. Drag a pin to move it, edit its chargers or remove it. Plus the dashboard, flagged chargers, analytics, reports, users, audit history, IoT feed and backup. |
+| Who | What they can do |
+|-----|------------------|
+| **Visitors** | Open the world map, see every charging point (AC, DC or AC + DC) with live availability, and press **Navigate with Google Maps** to get directions to its exact coordinates. |
+| **Drivers** | Also reserve a charger for a time window, check in, charge and pay per kWh, and see their history and notifications. |
+| **Administrators** | **Click anywhere on the map to place a charging point**, drag it, edit its chargers or remove it. They also have the dashboard, flagged chargers, analytics, reports, users, audit history, sensor feed and backup. |
 
-A point the administrator places appears on the drivers' map within seconds. It was built as the first release
-of the **CS 1350 Software Engineering 1** team project.
+A point that an administrator places is on the drivers' map within seconds.
 
-Stack: Python 3 · Flask 3 · SQLite (standard-library `sqlite3`) · Jinja templates · plain CSS / vanilla JS ·
-Leaflet 1.9 maps. Everything the app needs is bundled – fonts (Fira Sans / Fira Code, SIL OFL), icons (Lucide, ISC),
-Leaflet + MarkerCluster (BSD-2 / MIT), and an **offline world map** (country borders from Natural Earth via
-world-atlas, ISC; major cities from GeoNames, CC BY 4.0). With internet the map shows street tiles
-(© OpenStreetMap contributors) or satellite imagery (Esri); without internet it falls back to the
-built-in offline world map.
-
-## Install on Windows (setup .exe)
-
-1. Download **`ChargeSpot-Setup.exe`** from the repository's **Releases** page.
-2. Run it. Windows may say *"Windows protected your PC"* because the file is not code-signed – click
-   **More info → Run anyway**.
-3. Choose **Both apps** (or only the driver app / only the admin app) and finish the wizard.
-4. Start **ChargeSpot** (drivers) or **ChargeSpot Admin** (administrators) from the Start menu or the desktop.
-
-Each app opens in its own window (a Microsoft Edge app window – Edge is part of Windows 10/11). Closing the
-window stops the app. The shared database lives in `%LOCALAPPDATA%\ChargeSpot` and is kept when you uninstall.
-
-**Try it:** open ChargeSpot Admin (admin@chargespot.sa / Admin@123), click a spot on the map, fill in the name,
-pick AC or DC and press **Place charging point**. Then open ChargeSpot: the new point is on the map – click it
-and press **Navigate with Google Maps**.
-
----
-
-## Quick start
-
-Requirements: Python 3.10 or newer.
-
-### Windows (PowerShell or Command Prompt)
-
-```bat
-cd chargespot-app
-python -m venv venv
-venv\Scripts\activate
-pip install -r requirements.txt
-python run.py
-```
-
-### macOS / Linux
-
-```bash
-cd chargespot-app
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-python3 run.py
-```
-
-Open **http://127.0.0.1:5000**. On the first run the database `instance/chargespot.db` is created from
-`chargespot/schema.sql` and filled with demo data (14 charging points – 6 in Riyadh with ~3 weeks of booking history and 8 more across Saudi Arabia – 9 drivers).
-
-Useful options: `python run.py --port 8000`, `python run.py --reset` (re-create the demo database).
-
-### Demo accounts
+## Demo accounts
 
 | Role | Email | Password | Notes |
 |------|-------|----------|-------|
-| Admin | admin@chargespot.sa | Admin@123 | admin login page: `/admin/login` |
-| Driver | driver@chargespot.sa | Driver@123 | CCS2 vehicle (RUH 4821) + saved card ending 4242 |
-| Driver | sara@chargespot.sa | Driver@123 | Type 2 vehicle, card ending 1111 |
-| Driver | lama@chargespot.sa | Driver@123 | card ending 0000 – always declined by the simulated gateway |
-| Driver | yousef@chargespot.sa | Driver@123 | deactivated account (cannot log in) |
+| Admin | admin@chargespot.sa | Admin@123 | log in at `/admin/login` |
+| Driver | driver@chargespot.sa | Driver@123 | CCS2 car, saved card ending 4242 |
+| Driver | sara@chargespot.sa | Driver@123 | Type 2 car, saved card ending 1111 |
+| Driver | lama@chargespot.sa | Driver@123 | card ending 0000, which is always declined |
+| Driver | yousef@chargespot.sa | Driver@123 | deactivated account, cannot log in |
 
-Other demo drivers: khalid@, noura@, faisal@, reem@, omar@chargespot.sa (same password).
+Payments are simulated. **Do not enter a real card.** Use 4242 4242 4242 4242 with any future expiry date.
 
-### Run the two desktop apps from source
+### A short demo
 
-```bash
-python launcher.py --mode driver     # ChargeSpot        -> http://127.0.0.1:5050/map
-python launcher.py --mode admin      # ChargeSpot Admin  -> http://127.0.0.1:5051/admin/map
-```
+1. Log in as the administrator, open **Map**, click a spot, fill in the name, choose AC or DC and press **Place charging point**.
+2. In another browser window open the map as a visitor. The new point is there: click it and press **Navigate with Google Maps**.
+3. Log in as the driver, open **Find a Charger** and press **Reserve**. Choose a start time 10 minutes from now.
+4. Press **Check in & start charging**, type a meter reading (for example 38.6) and press **Stop charging & pay**.
+5. Back as the administrator, look at the dashboard, the reports and the audit history.
 
-Add `--no-window` to run only the local server. `python run.py` runs the combined web version (both roles) on port 5000.
+**Backup → Reset demo data** starts again with fresh data, so "today" and "the last 3 weeks" are right on the day of a demo.
 
-### Suggested demo flow
+## Run it on your own computer
 
-0. **Map:** in the admin app click the map to place a point; in the driver app click it → **Navigate with Google Maps**.
-1. Log in as the driver → **Find a Charger** → pick a CCS2 charger → **Reserve** with a start time 5–10 minutes from now.
-2. On the confirmation page click **Check in & start charging** (allowed from 15 min before to 15 min after the start).
-3. Enter a meter reading (e.g. 38.6 kWh) and **Stop charging & pay** → payment summary and notification.
-4. Log in as the admin → dashboard, reports (CSV), analytics, flag a charger, IoT feed, backup.
-
----
-
-## Features (mapped to the product backlog)
-
-| ID | Backlog item | Where to see it |
-|----|--------------|-----------------|
-| S1 | Driver registration and login | `/register`, `/login` |
-| S2 | Admin login | `/admin/login` (separate page; drivers cannot use it and vice versa) |
-| S3 | Vehicle information | Profile → Vehicle (plate, connector type, battery 10–200 kWh) |
-| S4 | Manage stations | Admin → Stations (create, edit, delete/archive) |
-| S5 | Register charger ports | Station page → Add charger port |
-| S6 | Charger details | connector (Type 2, CCS2, CHAdeMO, GB/T), AC/DC, power kW, price SAR/kWh |
-| S7 | Charger status | Available / Occupied / Reserved / Out of Service, four colour + icon badges |
-| S8 | IoT status updates | `POST /api/iot/status`, `iot_simulator.py`, Admin → IoT Feed |
-| S9 | Search & filter | distance from district (haversine), connector, max price, available-only, sort |
-| S10 | Reserve a charger for a time window | `/reserve` (30–240 min, overlap check in one `BEGIN IMMEDIATE` transaction) |
-| S11 | Hold and auto-release (no-show) | not checked in 15 min after start → Expired, charger released, driver notified |
-| S12 | Cancel or modify reservation | reservation page → Modify / Cancel |
-| S13 | Check in, session, cost by energy | check-in window ±15 min, live session, cost = kWh × price |
-| S14 | Booking and payment confirmation | Notifications inbox, confirmation banners |
-| S15 | Save payment method | Profile → Payment method (only last 4 digits + gateway token stored) |
-| S16 | Charging history | History → reservations / sessions / payments |
-| S17 | Station & charger history records | Admin → Audit (who, what, when, old → new), per-charger history |
-| S18 | Dashboard summary | Admin → Dashboard |
-| S19 | Utilization monitoring | Admin → Analytics (per charger and station, last 7 days) |
-| S20 | Reservation / cancellation trends | Admin → Analytics (last 14 days) |
-| S21 | Manage user accounts | Admin → Users (search, view, activate/deactivate) |
-| S22 | Flagged / out-of-service chargers | Admin → Flagged |
-| S23 | Daily / weekly / monthly reports | Admin → Reports (+ CSV download) |
-| S24 | Performance / utilization analysis | Reports → station performance, Analytics |
-| S25 | Secure authentication + RBAC | hashed passwords, role decorators, 403 for wrong role, CSRF tokens |
-| S26 | Scalability | DB indexes, pagination, stateless app tier (signed-cookie sessions) |
-| S27 | Data validation | server-side validation with inline field errors |
-| S28 | Backup and recovery | Admin → Backup, `python run.py --restore` |
-
-Full status table with code locations: [`docs/feature-coverage.md`](docs/feature-coverage.md).
-
----
-
-## Architecture
-
-Layered (N-tier) client–server design: browser (presentation) → Flask routes → business services →
-data access → SQLite, with external systems isolated behind integration modules.
+You need [Node.js](https://nodejs.org) 22.13 or newer (Windows, macOS or Linux).
 
 ```
-chargespot-app/
-├── run.py                     # start the development server (http://127.0.0.1:5000)
-├── launcher.py                # desktop entry point (waitress, per-user data folder) used by the installer
-├── iot_simulator.py           # Simulated IoT Sensor Feed (posts random charger status changes)
-├── requirements.txt
-├── chargespot/
-│   ├── __init__.py            # app factory create_app(config), hooks, Jinja filters
-│   ├── db.py                  # data access: connections, transactions, pagination, app clock
-│   ├── schema.sql             # database schema + indexes
-│   ├── seed.py                # demo / test data
-│   ├── validation.py          # server-side validation helpers (ServiceError)
-│   ├── services/              # business-logic layer
-│   │   ├── auth_service.py          # authentication, RBAC decorators, profile & vehicle
-│   │   ├── station_service.py       # stations, chargers, status, flags, audit history
-│   │   ├── search_service.py        # search / availability (haversine distance)
-│   │   ├── reservation_service.py   # reserve, modify, cancel, no-show expiry
-│   │   ├── session_service.py       # check-in, charging session, energy & cost
-│   │   ├── payment_service.py       # saved card, charging through the gateway
-│   │   ├── reporting_service.py     # dashboard, utilization, trends, reports, CSV
-│   │   ├── notification_service.py  # driver inbox
-│   │   ├── iot_service.py           # IoT status updates
-│   │   └── backup_service.py        # backup / restore
-│   ├── integrations/          # external systems (simulated)
-│   │   ├── payment_gateway.py       # approves all cards except numbers ending in 0000
-│   │   └── geolocation.py           # Riyadh districts with lat/lng ("my location")
-│   ├── routes/                # presentation layer (Flask blueprints)
-│   │   ├── auth.py  driver.py  admin.py  api.py (REST JSON)
-│   ├── templates/             # Jinja templates (driver/, admin/, auth/)
-│   └── static/                # css/, js/, fonts/, favicon
-├── tests/                     # pytest suite (temporary DB + fixed clock)
-├── tools/                     # export_test_cases.py, take_screenshots.py
-├── packaging/                 # PyInstaller spec, Inno Setup script, icon
-├── .github/workflows/         # tests.yml, build-installer.yml
-└── docs/                      # test results, test cases, feature coverage, screenshots
+npm install
+npm run dev
 ```
 
-### REST API
+Open http://localhost:8787. The first start creates the database and fills it with demo data: 14 stations, 9 drivers
+and about 3 weeks of bookings.
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/stations?connector=CCS2&available=1&district=Al%20Olaya&max_price=1.2&sort=price` | stations with matching chargers and distance |
-| GET | `/api/chargers` | all in-service chargers |
-| GET | `/api/chargers/<id>` | one charger (JSON) |
-| POST | `/api/iot/status` | `{"charger_id": 3, "status": "Occupied", "api_key": "..."}` (or `X-API-Key` header). 401 bad key, 409 when an IoT "Available" would override an active reservation/session (logged, not applied) |
+| Command | What it does |
+|---------|--------------|
+| `npm test` | runs the 78 test cases |
+| `npm run iot` | simulated charger sensors: sends a status report every 5 seconds |
+| `npm run iot -- --url https://ADDRESS` | the same, for the website on Cloudflare |
+| `npm run deploy` | publishes the website to Cloudflare |
 
----
+## Publish it on Cloudflare
 
-## IoT simulator
+The free plan of Cloudflare is enough. There is nothing to set up first: the database is created on the first visit.
 
-With the app running, open a second terminal (activate the venv) and run:
+- **From GitHub:** in the Cloudflare dashboard choose **Workers & Pages → Create → Import a repository**, pick this
+  repository and press **Deploy**. Every push to GitHub then updates the website.
+- **From a computer:** `npx wrangler login`, then `npm run deploy`.
 
-```bash
-python iot_simulator.py                      # one report every 5 s until Ctrl+C
-python iot_simulator.py --interval 2 --count 10
+The demo passwords above are public. To use your own, set two secrets and then press **Reset demo data** once:
+
+```
+npx wrangler secret put ADMIN_PASSWORD
+npx wrangler secret put IOT_API_KEY
 ```
 
-It reads the charger list from the API and posts random status changes. The default API key is
-`chargespot-iot-demo-key`; change it for both app and simulator with the environment variable
-`CHARGESPOT_IOT_KEY`. Watch the effect on **Admin → IoT Feed** and on the dashboard.
+## How it is built
 
----
+JavaScript, HTML and CSS. The server part runs on Cloudflare Workers and the data is in an SQLite database inside a
+Cloudflare Durable Object. The pages are Nunjucks templates and the map uses Leaflet. The layers are the ones from the
+Phase 2 architecture:
 
-## Running the tests
-
-```bash
-python -m pytest -v
+```
+templates/            presentation: the pages
+public/static/        presentation: styles, scripts, fonts, icons and map data
+src/routes/           REST API and controllers (auth, driver, admin, api)
+src/services/         business rules
+  accounts.js         login, roles, profile and vehicle        S1 S2 S3 S21 S25
+  stations.js         stations, chargers, status, audit        S4-S7 S17 S22
+  map.js              points on the map, Google Maps links     S4 S9
+  search.js           search and filters                       S9
+  reservations.js     booking, hold, no-show, cancel           S10-S12
+  sessions.js         check-in, energy and cost                S13 S16
+  payments.js         saved card and payments                  S14 S15
+  notifications.js    the driver's inbox                       S14
+  iot.js              reports from the charger sensors         S8
+  reports.js          dashboard, utilization, trends, reports  S18-S20 S23 S24
+  backups.js          backup and restore                       S28
+src/integrations/     payment gateway (simulated) and districts with distances
+src/db.js, schema.js  data layer: SQLite
+src/app.js            one request: login, role, form token, errors
+src/worker.js         start on Cloudflare
+test/                 the 78 test cases
+tools/                page builder, sensor simulator, screenshots, test results
 ```
 
-The suite (65 test cases named `test_TCxx_...`) uses a temporary SQLite database and a fixed clock
-(Tuesday 1 Dec 2026 10:00), so results are repeatable. To regenerate the documented results:
+All bookings go through one Durable Object, which handles one request at a time, and the check for a free slot and the
+booking are in the same database transaction. So two drivers can never get the same slot.
 
-```bash
-python -m pytest -v --junitxml=docs/test-results.xml | tee docs/test-results.txt
-python tools/export_test_cases.py            # -> docs/test-cases.json (status from the real run)
-```
+Which backlog item is where, with its tests: [docs/feature-coverage.md](docs/feature-coverage.md).
 
-(On Windows PowerShell use `python -m pytest -v --junitxml=docs/test-results.xml | Tee-Object docs/test-results.txt`.)
+### Business rules
 
-Screenshots in `docs/screenshots/` were produced with `python tools/take_screenshots.py`
-(requires `pip install playwright` and a Chromium browser; run it against a freshly reset demo database).
+- A reservation is 30 to 240 minutes, at most 30 days ahead. The connector must fit the driver's car.
+- Check-in is open from 15 minutes before to 15 minutes after the start. After that the reservation expires, the charger
+  is released and the driver gets a message.
+- Cost = energy (kWh) × price per kWh. Without a meter reading, energy = power × time.
+- A charger or station with bookings is archived instead of deleted, so the reports stay correct.
+- A sensor can never set a charger to Available while it is reserved or in use.
+- AC chargers: 3.7–43 kW, Type 2 or GB/T. DC chargers: 20–400 kW, CCS2, CHAdeMO or GB/T.
 
----
+### Security
 
-## Backup and restore
+- Passwords are hashed with PBKDF2 and a salt. The login cookie is signed and cannot be read by scripts.
+- Every page checks the role: drivers get 403 on admin pages and the other way round.
+- Every form has a hidden token, so another website cannot send it in your name.
+- All input is checked on the server and all database queries use parameters.
+- Only the last 4 digits of a card are stored.
 
-* **Backup:** Admin → Backup → *Create backup now*. A consistent copy is written with SQLite's online backup
-  API to `backups/chargespot-YYYYMMDD-HHMMSS.db` and can be downloaded from the same page.
-* **Restore:**
-  1. Stop the app (Ctrl+C).
-  2. `python run.py --restore backups/chargespot-YYYYMMDD-HHMMSS.db`
-     (the file is integrity-checked; the current database is kept as `instance/chargespot.db.before-restore`).
-  3. Start the app again: `python run.py`.
-  Manual alternative: copy the backup file over `instance/chargespot.db` while the app is stopped.
+### JSON API
 
----
+| Address | What it gives |
+|---------|---------------|
+| `GET /api/map/points` | every charging point with its coordinates, chargers and Google Maps link |
+| `GET /api/stations?connector=CCS2&available=1&district=Al+Olaya&max_price=1.2&sort=price` | search |
+| `GET /api/chargers`, `GET /api/chargers/ID` | chargers and their status |
+| `POST /api/iot/status` with `{"charger_id": 7, "status": "Occupied", "api_key": "..."}` | status report from a sensor |
 
-## Windows installer
+## Limits
 
-### Download
+- The payment gateway and the charger sensors are simulated. Messages are shown on the website only, there is no email or SMS.
+- Scalability is partly done. The database has indexes and long lists are split into pages, but all data is in one
+  database on one server. A much bigger network would need it split, for example by city.
 
-Each GitHub Release has **`ChargeSpot-Setup.exe`** attached (repository page → *Releases*). One setup file
-installs both apps (*ChargeSpot* and *ChargeSpot Admin*) with Start-menu and optional desktop shortcuts.
+## Version 1
 
-### Build it yourself on Windows
+Version 1 was written in Python (Flask) and came as two Windows apps. It is still on the
+[releases page](https://github.com/SPYBBX/ChargeSpot/releases/tag/v1.1.0) as v1.1.0.
 
-Install Python 3.10+ and [Inno Setup 6](https://jrsoftware.org/isdl.php), then run `build_installer.bat`.
-It installs the dependencies and PyInstaller, runs the tests, builds both apps with `packaging/chargespot.spec`
-(`dist\ChargeSpot\ChargeSpot.exe` and `dist\ChargeSpot\ChargeSpot Admin.exe`, sharing one `_internal` folder)
-and compiles `packaging/installer.iss` into `dist\ChargeSpot-Setup.exe`.
+## Credits
 
-### Automatic build on GitHub
-
-`.github/workflows/build-installer.yml` (*Actions → Build Windows installer → Run workflow*, or publishing a
-release) runs the tests on Windows, builds both apps, smoke-tests both executables, compiles the installer with
-Inno Setup, and publishes it on a GitHub Release. `.github/workflows/tests.yml` runs the pytest suite on every
-push (Windows, macOS, Linux); `.github/workflows/screenshots.yml` takes the documentation screenshots.
-
-### How the desktop apps work
-
-`launcher.py --mode driver|admin` starts the production server *waitress* on 127.0.0.1 (driver 5050, admin 5051,
-or a free port), creates and seeds the shared database on first run (a file lock stops the two apps from both
-seeding it), and opens an Edge/Chrome app window with its own profile. The server stops when that window
-closes (or, with the default-browser fallback, when the page stops sending heartbeats). Starting an app that
-is already running just opens another window. **Navigate with Google Maps** opens Google Maps in the user's
-default browser; the app only accepts `https://www.google.com/maps…` links for this. Set `CHARGESPOT_DATA_DIR`
-to use another data folder.
-
----
-
-## Known limitations
-
-* **Simulated payment gateway** – `integrations/payment_gateway.py` approves every card except numbers ending
-  in `0000`; no real money moves. Only the last 4 digits and a simulated token are stored.
-* **Maps** – street and satellite tiles, place search and address look-up need an internet connection; offline
-  the app shows its built-in world map (borders and major cities). Directions are given by Google Maps.
-  The *Find a Charger* list page still uses Riyadh districts as "my location" (straight-line distance);
-  the map's *My location* button uses the device location.
-* **Simulated IoT** – status changes come from `iot_simulator.py`; there is no real charger hardware.
-* **Charger energy reading** – the meter reading is entered on the stop form (or computed from power × time).
-* **Reserved status** – a charger shows *Reserved* while it has any upcoming reservation, even if that
-  booking starts later; other time windows on it can still be booked.
-* Notifications are shown in the in-app inbox only (no e-mail/SMS).
-* The built-in `python run.py` server is Flask's development server, intended for local use and demos;
-  the desktop launcher uses waitress. Times are the server's local time.
-* The Windows installer is unsigned, so Windows SmartScreen may ask for confirmation.
+Street map © OpenStreetMap contributors. Satellite images: Esri. Country borders: Natural Earth (world-atlas, ISC). Cities:
+GeoNames (CC BY 4.0). Leaflet (BSD-2), Leaflet.markercluster (MIT), Nunjucks (BSD-2), Lucide icons (ISC), Fira Sans and
+Fira Code (SIL OFL). ChargeSpot itself: [MIT](LICENSE).

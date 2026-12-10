@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf, badge %}{% from "icons.html" import icon %}
+{% block title %}Reserve a charger{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Reserve a charging slot</h1><p>Choose a station, a compatible charger and your time window (30–240 minutes).</p></div></div>
+{% set sel = selected %}
+<div class="grid side">
+  <form class="card" method="post" novalidate>
+    {{ csrf() }}
+    {% if not vehicle %}<div class="notice warn">{{ icon('alert', 18) }}<div>Add your vehicle in your <a href="{{ url_for('driver.profile') }}">profile</a> first, so we can check connector compatibility.</div></div>{% endif %}
+    <div class="form-row">
+      <div class="field"><label for="station_id">Station</label>
+        <select id="station_id">{% for s in stations %}<option value="{{ s.id }}" {{ 'selected' if sel and sel.station_id == s.id }}>{{ s.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="charger_id">Charger</label>
+        <select id="charger_id" name="charger_id" required{{ invalid('charger_id') }}>
+          {% for c in chargers %}<option value="{{ c.id }}" data-station="{{ c.station_id }}" data-power="{{ c.power_kw }}" data-price="{{ c.price_per_kwh }}" data-connector="{{ c.connector_type }}" {{ 'selected' if sel and sel.id == c.id }}>
+            {{ c.code }} – {{ c.connector_type }} {{ c.current_type }}, {{ c.power_kw|num(0) }} kW, SAR {{ c.price_per_kwh|fixed }}/kWh ({{ c.status }})</option>{% endfor %}
+        </select>{{ field_error('charger_id') }}</div>
+    </div>
+    <div id="compat-warning" class="notice warn" style="display:{{ 'flex' if vehicle and sel and sel.connector_type != vehicle.connector_type else 'none' }}">{{ icon('ban', 18) }}<div>This charger's connector does not match your vehicle ({{ vehicle.connector_type if vehicle }}). The reservation will be rejected.</div></div>
+    <div class="form-row">
+      <div class="field"><label for="start">Start time</label>
+        <input id="start" name="start" type="datetime-local" value="{{ start }}" min="{{ earliest }}" required{{ invalid('start') }}>
+        <div class="hint">Check-in opens 15 min before and closes 15 min after the start.</div>{{ field_error('start') }}</div>
+      <div class="field"><label for="duration">Duration</label>
+        <select id="duration" name="duration"{{ invalid('duration') }}>{% for d in [30, 45, 60, 90, 120, 150, 180, 240] %}<option value="{{ d }}" {{ 'selected' if d == duration }}>{{ d }} minutes</option>{% endfor %}</select>{{ field_error('duration') }}</div>
+    </div>
+    <div class="estimate" id="estimate" aria-live="polite" data-battery="{{ vehicle.battery_kwh if vehicle else 0 }}" data-connector="{{ vehicle.connector_type if vehicle else '' }}">
+      <div><div class="k">Price</div><div class="v" id="est-price">SAR {{ sel.price_per_kwh|fixed if sel else '—' }}</div><small>per kWh</small></div>
+      <div><div class="k">Max energy</div><div class="v" id="est-energy">{{ energy|fixed(1) }} kWh</div><small>power × duration{{ ', battery cap' if vehicle }}</small></div>
+      <div><div class="k">Estimated max cost</div><div class="v" id="est-cost">SAR {{ (energy * sel.price_per_kwh)|fixed if sel else '—' }}</div><small>no booking fee</small></div>
+      <div class="note">Reserving is free. You pay only for the energy actually delivered (kWh × price), charged to your saved card after charging. No-shows and cancellations cost nothing.</div>
+    </div>
+    <div class="actions">
+      <button class="btn green" type="submit">{{ icon('check', 18) }}Confirm reservation</button>
+      <a class="btn outline" href="{{ url_for('driver.search') }}">{{ icon('arrow-left', 18) }}Back to search</a>
+    </div>
+  </form>
+  <div class="stack">
+    <div class="card"><h3>{{ icon('plug', 18) }} Your vehicle</h3>
+      {% if vehicle %}<dl class="kv"><dt>Plate</dt><dd>{{ vehicle.plate_number }}</dd><dt>Connector</dt><dd>{{ vehicle.connector_type }}</dd><dt>Battery</dt><dd>{{ vehicle.battery_kwh|num(0) }} kWh</dd></dl>
+      {% else %}<p class="muted">No vehicle saved.</p>{% endif %}</div>
+    <div class="card"><h3>{{ icon('credit-card', 18) }} Payment</h3>
+      {% if card %}<p>Card ending <strong>{{ card.last4 }}</strong> is charged after charging, for the energy delivered.</p>
+      {% else %}<p class="muted">No saved card. You can still reserve, but add a card before you finish charging.</p>{% endif %}</div>
+    <div class="card"><h3>{{ icon('info', 18) }} Reservation rules</h3>
+      <ul class="muted" style="padding-left:1.1rem;margin:0">
+        <li>The charger is held for you until 15 minutes after your start time.</li>
+        <li>If you do not check in by then, the reservation expires (no-show) and the charger is released.</li>
+        <li>You can modify or cancel any time before check-in at no cost.</li></ul></div>
+  </div>
+</div>
+{% endblock %}

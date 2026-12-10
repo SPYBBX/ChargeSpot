@@ -1,0 +1,27 @@
+{
+  "name": "chargespot",
+  "version": "2.0.0",
+  "private": true,
+  "description": "ChargeSpot - EV charging station website (CS 1350 Software Engineering 1)",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "node tools/build-templates.mjs",
+    "dev": "wrangler dev",
+    "pretest": "npm run build",
+    "test": "node --test test/*.test.js",
+    "iot": "node tools/iot-simulator.mjs",
+    "deploy": "wrangler deploy",
+    "results": "npm run build && node tools/export-test-results.mjs"
+  },
+  "dependencies": {
+    "nunjucks": "^3.2.4"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2",
+    "wrangler": "^4.172.1"
+  }
+}

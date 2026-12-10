@@ -1,9 +1,0 @@
-<form method="post" novalidate>
-  {{ csrf() }}
-  <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
-  <div class="field"><label for="email">Email</label>
-    <input id="email" name="email" type="email" value="{{ form.get('email', '') }}" autocomplete="username" required{{ invalid('email') }}>{{ field_error('email') }}</div>
-  <div class="field"><label for="password">Password</label>
-    <input id="password" name="password" type="password" autocomplete="current-password" required{{ invalid('password') }}>{{ field_error('password') }}</div>
-  <button class="btn {{ btn_class }} block" type="submit">{{ icon('log-in', 18) }}{{ btn_label }}</button>
-</form>

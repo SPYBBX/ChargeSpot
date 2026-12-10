@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}{% from "icons.html" import icon %}
+{% block title %}Modify reservation{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Modify reservation #{{ res.id }}</h1><p>{{ res.station_name }} · charger {{ res.code }} ({{ res.connector_type }}) · SAR {{ res.price_per_kwh|fixed }}/kWh</p></div></div>
+<form class="card" method="post" style="max-width:640px" novalidate>
+  {{ csrf() }}
+  <div class="form-row">
+    <div class="field"><label for="start">New start time</label><input id="start" name="start" type="datetime-local" value="{{ start }}" required{{ invalid('start') }}>{{ field_error('start') }}</div>
+    <div class="field"><label for="duration">Duration</label>
+      <select id="duration" name="duration"{{ invalid('duration') }}>{% for d in [30, 45, 60, 90, 120, 150, 180, 240] %}<option value="{{ d }}" {{ 'selected' if d == duration }}>{{ d }} minutes</option>{% endfor %}</select>{{ field_error('duration') }}</div>
+  </div>
+  <p class="muted">The new window is checked against other bookings on this charger.</p>
+  <div class="actions"><button class="btn" type="submit">{{ icon('check', 18) }}Save changes</button>
+  <a class="btn outline" href="{{ url_for('driver.reservation', reservation_id=res.id) }}">{{ icon('arrow-left', 18) }}Back</a></div>
+</form>
+{% endblock %}

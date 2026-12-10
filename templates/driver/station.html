@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "macros.html" import charger_badges %}{% from "icons.html" import icon %}
+{% block title %}{{ st.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ st.name }}</h1><p>{{ st.address }} · {{ st.district }}</p>
+  <p class="coords-line">{{ icon('map-pin', 16) }}<code>{{ coords }}</code></p></div>
+  <div class="actions">
+    <a class="btn green" href="{{ navigate_url }}" target="_blank" rel="noopener">{{ icon('navigation', 18) }}Navigate with Google Maps</a>
+    <a class="btn outline" href="{{ url_for('driver.world_map', focus=st.id) }}">{{ icon('map', 18) }}Show on map</a>
+  </div></div>
+<div class="card"><div class="table-wrap"><table><thead><tr><th>Charger</th><th>Connector</th><th>Power</th><th class="num">Price</th><th>Status</th><th class="num">Action</th></tr></thead><tbody>
+{% for c in chargers %}<tr><td>{{ c.code }}</td><td>{{ c.connector_type }} {{ c.current_type }}</td><td>{{ c.power_kw|num(0) }} kW</td><td class="num">SAR {{ c.price_per_kwh|fixed }}/kWh</td><td>{{ charger_badges(c) }}</td>
+<td class="num">{% if not c.flagged and c.status != 'Out of Service' %}<a class="btn small" href="{{ url_for('driver.reserve', charger_id=c.id) }}">Reserve</a>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

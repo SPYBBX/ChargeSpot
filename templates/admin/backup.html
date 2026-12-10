@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% from "macros.html" import csrf %}
+{% block title %}Backup{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Database backup</h1><p>A backup is a copy of all accounts, stations, reservations, payments and history.</p></div>
+  <form method="post">{{ csrf() }}<button class="btn green">{{ icon('database', 18) }}Create backup now</button></form></div>
+<div class="grid side">
+  <div class="card"><h2>Available backups</h2><div class="table-wrap"><table><thead><tr><th>Created</th><th class="wide-only">File</th><th class="num wide-only">Size</th><th></th></tr></thead><tbody>
+  {% for b in backups %}<tr><td>{{ b.created_at|dt }}</td><td class="wide-only"><code>{{ b.name }}</code></td><td class="num wide-only">{{ (b.size_bytes / 1024)|num(0) }} KB</td>
+    <td class="num"><div class="actions"><a class="btn small outline" href="{{ url_for('admin.backup_download', name=b.name) }}" aria-label="Download {{ b.name }}">{{ icon('download', 16) }}Download</a>
+      <form class="inline" method="post" action="{{ url_for('admin.backup_restore', name=b.name) }}" data-confirm="Go back to this backup? Everything that changed after {{ b.created_at|dt }} will be lost.">{{ csrf() }}<button class="btn small outline" aria-label="Restore {{ b.name }}">{{ icon('history', 16) }}Restore</button></form></div></td></tr>
+  {% else %}<tr><td colspan="4" class="empty">No backups yet.</td></tr>{% endfor %}</tbody></table></div>
+  <p class="hint">The 5 newest backups are kept. Download one to keep it longer.</p></div>
+  <div class="card"><h2>Demo data</h2>
+    <p>Removes everything and starts again with the demo accounts, 14 stations and the last 3 weeks of bookings. Saved backups are kept.</p>
+    <form method="post" action="{{ url_for('admin.backup_reset') }}" data-confirm="Remove all accounts, stations and bookings and start again with the demo data?">{{ csrf() }}<button class="btn danger">{{ icon('refresh', 18) }}Reset demo data</button></form></div>
+</div>
+{% endblock %}

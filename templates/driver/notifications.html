@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf, pagination %}{% from "icons.html" import icon %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+{% set kind_icons = {'booking': 'calendar', 'payment': 'credit-card', 'payment-failed': 'alert', 'cancellation': 'circle-x', 'no-show': 'clock'} %}
+<div class="page-head"><div><h1>Notifications</h1><p>Booking confirmations, payment receipts and reservation updates.</p></div>
+  <form method="post">{{ csrf() }}<button class="btn outline">{{ icon('check', 18) }}Mark all as read</button></form></div>
+<div class="card">
+  {% for n in inbox['items'] %}
+  <div class="notif {{ 'unread' if not n.is_read }}"><span class="ico">{{ icon(kind_icons[n.kind] or 'bell', 18) }}</span>
+    <div><div class="title">{{ n.title }}{% if not n.is_read %}<span class="new">NEW</span>{% endif %}</div><div>{{ n.message }}</div><div class="time">{{ n.created_at|dt }}</div></div></div>
+  {% else %}<div class="empty">You have no notifications.</div>{% endfor %}
+  {{ pagination(inbox, 'driver.notifications') }}
+</div>
+{% endblock %}

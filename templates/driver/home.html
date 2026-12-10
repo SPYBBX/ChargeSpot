@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "macros.html" import badge, csrf %}{% from "icons.html" import icon %}
+{% block title %}My ChargeSpot{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Hello, {{ current_user.name.split(' ')[0] }}</h1><p>{{ now|dt('%A %d %B %Y, %H:%M') }}</p></div>
+  <div class="actions"><a class="btn green" href="{{ url_for('driver.search') }}">{{ icon('search', 18) }}Find a charger</a>
+    <a class="btn outline" href="{{ url_for('driver.reserve') }}">{{ icon('calendar', 18) }}New reservation</a></div>
+</div>
+{% if not vehicle or not card %}
+<div class="notice warn">{{ icon('alert', 18) }}<div>Complete your profile to reserve and pay:
+  {% if not vehicle %}<strong>add your vehicle</strong> (connector type){% endif %}{% if not vehicle and not card %} and {% endif %}
+  {% if not card %}<strong>save a payment card</strong>{% endif %} — <a href="{{ url_for('driver.profile') }}">open profile</a>.</div></div>
+{% endif %}
+{% if active %}
+<div class="card mb" style="border-left:4px solid var(--st-occupied)">
+  <div class="card-head"><h2><span class="pulse" aria-hidden="true"></span>Charging in progress</h2>
+    <a class="btn" href="{{ url_for('driver.session_view', session_id=active.id) }}">{{ icon('battery-charging', 18) }}Open session</a></div>
+  <p class="muted" style="margin:0">{{ active.station_name }} · charger {{ active.code }} · started {{ active.start_time|dt('%H:%M') }}</p>
+</div>
+{% endif %}
+<div class="grid cols-4 mb">
+  <div class="card stat"><div class="label">{{ icon('battery-charging', 14) }}Sessions</div><div class="value">{{ stats.sessions }}</div><div class="sub">completed charging sessions</div></div>
+  <div class="card stat green"><div class="label">{{ icon('zap', 14) }}Energy charged</div><div class="value">{{ stats.energy|num(1) }} kWh</div><div class="sub">in total</div></div>
+  <div class="card stat"><div class="label">{{ icon('credit-card', 14) }}Total paid</div><div class="value">{{ stats.spent|money }}</div><div class="sub">successful payments</div></div>
+  <div class="card stat green"><div class="label">{{ icon('plug', 14) }}My vehicle</div><div class="value" style="font-size:1.2rem">{{ vehicle.plate_number if vehicle else '—' }}</div><div class="sub">{{ (vehicle.connector_type ~ ' · ' ~ vehicle.battery_kwh ~ ' kWh battery') if vehicle else 'not added yet' }}</div></div>
+</div>
+<div class="grid side">
+  <div class="card">
+    <div class="card-head"><h2>Upcoming reservations</h2></div>
+    {% if upcoming.length %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>Station / charger</th><th>Time window</th><th>Status</th><th class="num">Actions</th></tr></thead>
+      <tbody>{% for r in upcoming %}
+        <tr><td>{{ r.id }}</td><td><strong>{{ r.station_name }}</strong><br><small>{{ r.code }} · {{ r.connector_type }} · {{ r.power_kw|num(0) }} kW · SAR {{ r.price_per_kwh|fixed }}/kWh</small></td>
+          <td>{{ r.start_time|dt }}<br><small>{{ r.duration_min }} min, until {{ r.end_time|dt('%H:%M') }}</small></td>
+          <td>{{ badge(r.status) }}</td>
+          <td class="num"><div class="actions">
+            {% if r.can_check_in %}
+              <form class="inline" method="post" action="{{ url_for('driver.check_in', reservation_id=r.id) }}">{{ csrf() }}<button class="btn green small">Check in</button></form>
+            {% endif %}
+            <a class="btn outline small" href="{{ url_for('driver.reservation', reservation_id=r.id) }}">Details</a></div></td></tr>
+      {% endfor %}</tbody></table></div>
+    {% else %}<div class="empty">No upcoming reservations. <a href="{{ url_for('driver.search') }}">Find a charger</a>.</div>{% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Latest notifications</h2><a href="{{ url_for('driver.notifications') }}">View all</a></div>
+    {% for n in notifications %}
+      <div class="notif {{ 'unread' if not n.is_read }}"><span class="ico">{{ icon('bell', 16) }}</span><div><div class="title">{{ n.title }}{% if not n.is_read %}<span class="new">NEW</span>{% endif %}</div>
+        <div class="time">{{ n.created_at|dt }}</div></div></div>
+    {% else %}<div class="empty">No notifications yet.</div>{% endfor %}
+  </div>
+</div>
+{% endblock %}

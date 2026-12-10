@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% from "macros.html" import badge, pagination %}
+{% block title %}IoT feed{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>IoT sensor feed</h1><p>Status reports received on <code>POST /api/iot/status</code> from charger sensors (run <code>npm run iot</code>).</p></div>
+  <a class="btn outline" href="{{ url_for('admin.iot') }}">{{ icon('refresh', 18) }}Refresh</a></div>
+<div class="grid cols-4 mb" >{% for k, v in counts %}<div class="card stat"><div class="label">{{ badge(k) }}</div><div class="value">{{ v }}</div></div>{% endfor %}</div>
+<div class="card"><div class="table-wrap"><table><thead><tr><th>Received</th><th>Charger</th><th>Station</th><th>Previous</th><th>Reported</th><th>Result</th><th>Note</th></tr></thead><tbody>
+{% for e in events['items'] %}<tr><td>{{ e.created_at|dt('%d %b %Y, %H:%M:%S') }}</td><td><strong>{{ e.code }}</strong></td><td>{{ e.station_name }}</td>
+  <td>{{ badge(e.previous_status) if e.previous_status }}</td><td>{{ badge(e.reported_status) }}</td>
+  <td>{{ badge('Applied') if e.applied else badge('Ignored') }}</td><td><small>{{ e.note }}</small></td></tr>
+{% else %}<tr><td colspan="7" class="empty">No IoT events yet.</td></tr>{% endfor %}</tbody></table></div>
+{{ pagination(events, 'admin.iot') }}</div>
+{% endblock %}

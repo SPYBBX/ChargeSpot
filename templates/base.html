@@ -1,0 +1,73 @@
+{% from "macros.html" import csrf %}{% from "icons.html" import icon %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ChargeSpot{% endblock %} · ChargeSpot</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/static/fonts/fira-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  {% block head %}{% endblock %}
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="{% block body_class %}{% endblock %}" data-csrf="{{ csrf_token() }}">
+<a class="skip-link" href="#main">Skip to main content</a>
+{% set nav_role = current_user.role if current_user else None %}
+<header class="topbar {{ 'admin' if nav_role == 'admin' else '' }}">
+  <div class="inner">
+    <a class="brand" href="{{ url_for('auth.index') }}" aria-label="ChargeSpot home">
+      <span class="logo">{{ icon('zap', 20) }}</span>ChargeSpot{% if nav_role == 'admin' %}<span class="tag">ADMIN</span>{% endif %}
+    </a>
+    <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="main-nav">{{ icon('menu', 22) }}</button>
+    <nav class="nav" id="main-nav" aria-label="Main">
+      {% set here = endpoint %}
+      {% macro item(name, label, ic, others=[]) -%}
+        {% set on = here == name or here in others %}
+        <a href="{{ url_for(name) }}" class="{{ 'active' if on }}" {% if on %}aria-current="page"{% endif %}>{{ icon(ic, 16) }}{{ label }}{{ caller() if caller }}</a>
+      {%- endmacro %}
+      {% if nav_role == 'driver' %}
+        {{ item('driver.world_map', 'Map', 'map') }}
+        {{ item('driver.home', 'My ChargeSpot', 'home') }}
+        {{ item('driver.search', 'Find a Charger', 'search', ['driver.station']) }}
+        {{ item('driver.reserve', 'Reserve', 'calendar', ['driver.reservation', 'driver.modify']) }}
+        {{ item('driver.history', 'History', 'history', ['driver.session_view']) }}
+        {% call item('driver.notifications', 'Notifications', 'bell') %}{% if unread_count %}<span class="count" aria-label="{{ unread_count }} unread">{{ unread_count }}</span>{% endif %}{% endcall %}
+        {{ item('driver.profile', 'Profile', 'user') }}
+      {% elif nav_role == 'admin' %}
+        {{ item('admin.world_map', 'Map', 'map') }}
+        {{ item('admin.dashboard', 'Dashboard', 'dashboard') }}
+        {{ item('admin.stations', 'Stations', 'station', ['admin.station_new', 'admin.station_detail', 'admin.charger_edit']) }}
+        {{ item('admin.flagged', 'Flagged', 'flag') }}
+        {{ item('admin.analytics', 'Analytics', 'chart') }}
+        {{ item('admin.reports', 'Reports', 'file') }}
+        {{ item('admin.users', 'Users', 'users', ['admin.user_detail']) }}
+        {{ item('admin.audit', 'Audit', 'shield') }}
+        {{ item('admin.iot', 'IoT Feed', 'activity') }}
+        {{ item('admin.backup', 'Backup', 'database') }}
+      {% else %}
+        {{ item('driver.world_map', 'Map', 'map') }}
+        {{ item('auth.login', 'Driver login', 'log-in') }}
+        {{ item('auth.register', 'Register', 'user') }}
+        {{ item('auth.admin_login', 'Admin login', 'shield') }}
+      {% endif %}
+    </nav>
+    {% if current_user %}
+    <div class="userbox">
+      <span>{{ icon('user', 16) }} {{ current_user.name }}</span>
+      <form method="post" action="{{ url_for('auth.logout') }}">{{ csrf() }}<button class="btn outline small" type="submit" title="Signed in as {{ current_user.name }}">{{ icon('log-out', 16) }}Log out</button></form>
+    </div>
+    {% endif %}
+  </div>
+</header>
+<main id="main" tabindex="-1">
+  {% set message_icons = {'success': 'circle-check', 'error': 'alert', 'info': 'info'} %}
+  {% for kind, text in messages %}
+    <div class="flash {{ kind }}" role="{{ 'alert' if kind == 'error' else 'status' }}">{{ icon(message_icons[kind], 18) }}<div>{{ text }}</div></div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+{% block footer %}<footer>ChargeSpot – CS 1350 Software Engineering 1</footer>{% endblock %}
+<script src="/static/js/app.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
