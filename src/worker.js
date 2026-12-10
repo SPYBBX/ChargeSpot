@@ -41,6 +41,12 @@ export class ChargeSpotServer extends DurableObject {
 
 export default {
   fetch(request, env) {
+    // on the internet always https: the login cookie is only sent there
+    const url = new URL(request.url);
+    if (url.protocol === "http:" && url.hostname.endsWith(".workers.dev")) {
+      url.protocol = "https:";
+      return Response.redirect(url.href, 308);
+    }
     return env.SERVER.getByName("main").fetch(request);
   },
 };

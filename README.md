@@ -1,7 +1,7 @@
 # ChargeSpot – Electric Vehicle Charging Station Management System
 
 ChargeSpot is a website that puts electric-vehicle charging points on a **world map**. It is the team project of
-**CS 1350 Software Engineering 1**. The code is here on GitHub and the website runs on Cloudflare.
+**CS 1350 Software Engineering 1**. The code is here on GitHub and the website runs on Cloudflare: **https://chargespot.chargespot-app.workers.dev**
 
 | Who | What they can do |
 |-----|------------------|
@@ -55,7 +55,7 @@ and about 3 weeks of bookings.
 |---------|--------------|
 | `npm test` | runs the 92 test cases |
 | `npm run iot` | simulated charger sensors: sends a status report every 5 seconds |
-| `npm run iot -- --url https://ADDRESS` | the same, for the website on Cloudflare |
+| `npm run iot -- --url https://chargespot.chargespot-app.workers.dev` | the same, for the website on Cloudflare |
 | `npm run deploy` | publishes the website to Cloudflare |
 
 ## Publish it on Cloudflare
