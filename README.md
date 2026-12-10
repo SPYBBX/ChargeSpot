@@ -23,7 +23,7 @@ A point that an administrator places is on the drivers' map within seconds.
 The administrator login is private and is not written anywhere in this repository (see
 [The administrator account](#the-administrator-account)).
 
-Payments are simulated. **Do not enter a real card.** Use 4242 4242 4242 4242 with any future expiry date.
+Payments and emails are simulated. **Do not enter a real card.** Use 4242 4242 4242 4242 with any future expiry date.
 
 ### A short demo
 
@@ -53,7 +53,7 @@ and about 3 weeks of bookings.
 
 | Command | What it does |
 |---------|--------------|
-| `npm test` | runs the 92 test cases |
+| `npm test` | runs the 95 test cases |
 | `npm run iot` | simulated charger sensors: sends a status report every 5 seconds |
 | `npm run iot -- --url https://chargespot.chargespot-app.workers.dev` | the same, for the website on Cloudflare |
 | `npm run deploy` | publishes the website to Cloudflare |
@@ -110,7 +110,7 @@ src/db.js, schema.js  data layer: SQLite
 src/pdf.js            writes PDF files
 src/app.js            one request: login, role, form token, errors
 src/worker.js         start on Cloudflare
-test/                 the 92 test cases
+test/                 the 95 test cases
 tools/                page builder, sensor simulator, screenshots, test results
 ```
 
@@ -135,6 +135,8 @@ Which backlog item is where, with its tests: [docs/feature-coverage.md](docs/fea
 
 ### Security
 
+- A new account needs the 6-digit code from an email. The code works for 10 minutes and for 5 tries. Emails are simulated:
+  nothing is sent, and the page shows the email instead (`src/integrations/email.js`).
 - Passwords are hashed with PBKDF2 and a salt. The login cookie is signed and cannot be read by scripts.
 - The administrator login is not in the code. After 5 wrong passwords the login for that email waits 15 minutes.
 - A new password ends all older logins of that account.

@@ -8,21 +8,31 @@ const getUser = (app, id) => app.db.get("SELECT * FROM users WHERE id = ?", [id]
 
 const validName = (name) => v.maxLength(v.required(name, "Full name", "name"), 80, "Full name", "name");
 
-/** Creates a driver account and returns the new user. */
-export function registerDriver(app, form) {
+const refuseUsedEmail = (app, email) => {
+  if (app.db.get("SELECT id FROM users WHERE email = ?", [email])) {
+    throw new ServiceError("An account with this email already exists.", { field: "email" });
+  }
+};
+
+/** Checks the registration form. The account itself is made after the code from the email (signup.js). */
+export function checkNewDriver(app, form) {
   const [name, email, password, phone] = v.checkAll(
     () => validName(form.get("name")),
     () => v.email(form.get("email")),
     () => v.password(form.get("password")),
     () => v.phone(form.get("phone")),
     () => { if (form.get("confirm") !== form.get("password")) throw new ServiceError("Passwords do not match.", { field: "confirm" }); });
-  if (app.db.get("SELECT id FROM users WHERE email = ?", [email])) {
-    throw new ServiceError("An account with this email already exists.", { field: "email" });
-  }
+  refuseUsedEmail(app, email);
+  return { name, email, phone, password_hash: hashPassword(password) };
+}
+
+/** Creates a driver account and returns the new user. */
+export function createDriver(app, { name, email, phone, password_hash }) {
+  refuseUsedEmail(app, email);
   const now = toStr(app.now());
   const id = app.db.insert(
     "INSERT INTO users (email, password_hash, role, name, phone, is_active, created_at, last_login_at) " +
-    "VALUES (?, ?, 'driver', ?, ?, 1, ?, ?)", [email, hashPassword(password), name, phone, now, now]);
+    "VALUES (?, ?, 'driver', ?, ?, 1, ?, ?)", [email, password_hash, name, phone, now, now]);
   return getUser(app, id);
 }
 

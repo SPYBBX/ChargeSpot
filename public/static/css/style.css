@@ -363,6 +363,22 @@ body.gate main { position: relative; min-height: 100dvh; display: grid; align-it
 .gate-form input:not([type="checkbox"]) { background: var(--black); }
 .demo { display: grid; justify-items: start; gap: 12px; padding-top: 22px; border-top: 1px solid var(--line); color: var(--stone); }
 .demo strong { display: block; color: var(--paint); }
+/* the code for a new account: six painted slots, and the email of the demo as a white sheet */
+.code-box { --slot: min(62px, calc((100vw - 44px) / 6)); width: calc(var(--slot) * 6 + 4px); overflow: hidden; border: 2px solid var(--line-strong); border-radius: var(--r); transition: border-color var(--fast); }
+.code-box:hover { border-color: var(--stone); } .code-box:focus-within { border-color: var(--go); }
+.code-box:has([aria-invalid="true"]) { border-color: var(--stop); }
+.gate-form .code-box input { width: calc(var(--slot) * 7); height: 72px; padding: 0 0 0 calc((var(--slot) - 1ch) / 2); border: 0; border-radius: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(var(--slot) - 2px), var(--line) calc(var(--slot) - 2px) var(--slot)) var(--black); font-size: 2.1rem; font-weight: 700; letter-spacing: calc(var(--slot) - 1ch); }
+.gate-more { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.mail { display: grid; gap: 10px; animation: toast-in 420ms var(--ease) both; }
+.mail-demo { color: var(--stone); font-size: .92rem; }
+.mail-card { display: grid; justify-items: start; gap: 8px; padding: 20px 22px 22px; border-radius: var(--r-big); background: var(--paint); color: #0B120E; }
+.mail-from { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-size: .92rem; overflow-wrap: anywhere; }
+.mail-from .mark { width: 32px; height: 32px; margin: 0; border-radius: 50%; background: #0B120E; }
+.mail-from span:last-child { color: #4A554E; }
+.mail-subject { margin-top: 6px; font-size: 1.15rem; font-weight: 680; }
+.mail-code { font-size: 3.4rem; font-weight: 760; font-stretch: var(--stencil); line-height: 1.05; letter-spacing: .04em; }
+.mail-card .btn { margin-top: 8px; }
+@media (min-width: 1080px) { .mail { position: absolute; left: calc(100% + clamp(60px, 9vw, 180px)); top: 0; width: 370px; } .mail-demo { padding: 4px 10px; justify-self: start; border-radius: var(--r); background: var(--black); } }
 
 /* ==================================================================== 9 driver pages */
 .split { display: grid; grid-template-columns: minmax(270px, 350px) minmax(0, 1fr); gap: var(--gap); align-items: start; }

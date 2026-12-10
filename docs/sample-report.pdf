@@ -13,13 +13,13 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 5 0 obj
-<< /Title (ChargeSpot daily report, 10 December 2026) /Creator (ChargeSpot) /CreationDate (D:20261210103028+03'00') >>
+<< /Title (ChargeSpot daily report, 10 December 2026) /Creator (ChargeSpot) /CreationDate (D:20261210112422+03'00') >>
 endobj
 6 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 7 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>
 endobj
 7 0 obj
-<< /Length 14257 >>
+<< /Length 14261 >>
 stream
 0 0 0 rg 0 738 595 104 re f
 0.09 0.84 0.41 rg 42 768 30 44 re f
@@ -29,19 +29,19 @@ stream
 BT 1 1 1 rg /F2 20 Tf 94 792 Td (Usage and revenue report) Tj ET
 BT 0.79 0.82 0.8 rg /F1 11 Tf 94 772 Td (Per day, 11 November 2026 to 10 December 2026) Tj ET
 BT 1 1 1 rg /F2 11 Tf 490.66 792 Td (ChargeSpot) Tj ET
-BT 0.79 0.82 0.8 rg /F1 9 Tf 449.44 772 Td (Made 10 Dec 2026, 10:30) Tj ET
+BT 0.79 0.82 0.8 rg /F1 9 Tf 449.44 772 Td (Made 10 Dec 2026, 11:24) Tj ET
 0.09 0.84 0.41 rg 42 676 2.5 38 re f
 BT 0.36 0.4 0.37 rg /F1 9 Tf 53 703 Td (Revenue) Tj ET
-BT 0.07 0.07 0.07 rg /F2 15 Tf 53 682 Td (SAR 13,105.27) Tj ET
+BT 0.07 0.07 0.07 rg /F2 15 Tf 53 682 Td (SAR 13,108.36) Tj ET
 0.09 0.84 0.41 rg 169.75 676 2.5 38 re f
 BT 0.36 0.4 0.37 rg /F1 9 Tf 180.75 703 Td (Charges) Tj ET
-BT 0.07 0.07 0.07 rg /F2 15 Tf 180.75 682 Td (357) Tj ET
+BT 0.07 0.07 0.07 rg /F2 15 Tf 180.75 682 Td (358) Tj ET
 0.09 0.84 0.41 rg 297.5 676 2.5 38 re f
 BT 0.36 0.4 0.37 rg /F1 9 Tf 308.5 703 Td (Energy) Tj ET
-BT 0.07 0.07 0.07 rg /F2 15 Tf 308.5 682 Td (12,414.5 kWh) Tj ET
+BT 0.07 0.07 0.07 rg /F2 15 Tf 308.5 682 Td (12,427.0 kWh) Tj ET
 0.09 0.84 0.41 rg 425.25 676 2.5 38 re f
 BT 0.36 0.4 0.37 rg /F1 9 Tf 436.25 703 Td (Cancelled) Tj ET
-BT 0.07 0.07 0.07 rg /F2 15 Tf 436.25 682 Td (62 of 466) Tj ET
+BT 0.07 0.07 0.07 rg /F2 15 Tf 436.25 682 Td (62 of 469) Tj ET
 BT 0.07 0.07 0.07 rg /F2 12 Tf 42 642 Td (Revenue per day \(SAR\)) Tj ET
 0 0 0 RG 1 w 76 502 m 553 502 l S
 BT 0.36 0.4 0.37 rg /F1 8 Tf 65.55 499 Td (0) Tj ET
@@ -103,7 +103,7 @@ BT 0.36 0.4 0.37 rg /F1 8 Tf 492.9 490 Td (07) Tj ET
 BT 0.36 0.4 0.37 rg /F1 8 Tf 508.8 490 Td (08) Tj ET
 0.09 0.84 0.41 rg 523.9 502 10.49 70.7 re f
 BT 0.36 0.4 0.37 rg /F1 8 Tf 524.7 490 Td (09) Tj ET
-0.09 0.84 0.41 rg 539.8 502 10.49 16.16 re f
+0.09 0.84 0.41 rg 539.8 502 10.49 16.53 re f
 BT 0.36 0.4 0.37 rg /F1 8 Tf 540.6 490 Td (10) Tj ET
 BT 0.07 0.07 0.07 rg /F2 12 Tf 42 456 Td (Totals per day) Tj ET
 BT 0.07 0.07 0.07 rg /F2 8.5 Tf 42 434 Td (Period) Tj ET
@@ -115,11 +115,11 @@ BT 0.07 0.07 0.07 rg /F2 8.5 Tf 450.62 434 Td (Reservations) Tj ET
 BT 0.07 0.07 0.07 rg /F2 8.5 Tf 512.85 434 Td (Cancelled) Tj ET
 0 0 0 RG 1.5 w 42 428 m 553 428 l S
 BT 0.07 0.07 0.07 rg /F1 9 Tf 42 414 Td (Thu 10 Dec 2026) Tj ET
-BT 0.07 0.07 0.07 rg /F1 9 Tf 207 414 Td (3) Tj ET
-BT 0.07 0.07 0.07 rg /F1 9 Tf 256.48 414 Td (108.40) Tj ET
-BT 0.07 0.07 0.07 rg /F1 9 Tf 334.48 414 Td (134.63) Tj ET
+BT 0.07 0.07 0.07 rg /F1 9 Tf 207 414 Td (4) Tj ET
+BT 0.07 0.07 0.07 rg /F1 9 Tf 256.48 414 Td (120.90) Tj ET
+BT 0.07 0.07 0.07 rg /F1 9 Tf 334.48 414 Td (137.72) Tj ET
 BT 0.07 0.07 0.07 rg /F1 9 Tf 433 414 Td (1) Tj ET
-BT 0.07 0.07 0.07 rg /F1 9 Tf 499 414 Td (9) Tj ET
+BT 0.07 0.07 0.07 rg /F1 9 Tf 493.99 414 Td (12) Tj ET
 BT 0.07 0.07 0.07 rg /F1 9 Tf 548 414 Td (1) Tj ET
 0.85 0.87 0.86 RG 0.5 w 42 408.5 m 553 408.5 l S
 BT 0.07 0.07 0.07 rg /F1 9 Tf 42 397 Td (Wed 09 Dec 2026) Tj ET
@@ -290,7 +290,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 9 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>
 endobj
 9 0 obj
-<< /Length 9731 >>
+<< /Length 9447 >>
 stream
 BT 0.07 0.07 0.07 rg /F2 8.5 Tf 42 788 Td (Period) Tj ET
 BT 0.07 0.07 0.07 rg /F2 8.5 Tf 177.99 788 Td (Charges) Tj ET
@@ -374,11 +374,11 @@ BT 0.07 0.07 0.07 rg /F1 9 Tf 548 632 Td (0) Tj ET
 0.85 0.87 0.86 RG 0.5 w 42 626.5 m 553 626.5 l S
 0 0 0 RG 1 w 42 626.5 m 553 626.5 l S
 BT 0.07 0.07 0.07 rg /F2 9 Tf 42 613 Td (Total) Tj ET
-BT 0.07 0.07 0.07 rg /F2 9 Tf 196.99 613 Td (357) Tj ET
-BT 0.07 0.07 0.07 rg /F2 9 Tf 243.97 613 Td (12,414.54) Tj ET
-BT 0.07 0.07 0.07 rg /F2 9 Tf 321.97 613 Td (13,105.27) Tj ET
+BT 0.07 0.07 0.07 rg /F2 9 Tf 196.99 613 Td (358) Tj ET
+BT 0.07 0.07 0.07 rg /F2 9 Tf 243.97 613 Td (12,427.04) Tj ET
+BT 0.07 0.07 0.07 rg /F2 9 Tf 321.97 613 Td (13,108.36) Tj ET
 BT 0.07 0.07 0.07 rg /F2 9 Tf 427.99 613 Td (39) Tj ET
-BT 0.07 0.07 0.07 rg /F2 9 Tf 488.99 613 Td (466) Tj ET
+BT 0.07 0.07 0.07 rg /F2 9 Tf 488.99 613 Td (469) Tj ET
 BT 0.07 0.07 0.07 rg /F2 9 Tf 542.99 613 Td (62) Tj ET
 BT 0.07 0.07 0.07 rg /F2 12 Tf 42 572 Td (Stations, last 30 days) Tj ET
 BT 0.07 0.07 0.07 rg /F2 8.5 Tf 42 550 Td (Station) Tj ET
@@ -386,24 +386,24 @@ BT 0.07 0.07 0.07 rg /F2 8.5 Tf 327.99 550 Td (Charges) Tj ET
 BT 0.07 0.07 0.07 rg /F2 8.5 Tf 397.22 550 Td (Energy \(kWh\)) Tj ET
 BT 0.07 0.07 0.07 rg /F2 8.5 Tf 491.6 550 Td (Revenue \(SAR\)) Tj ET
 0 0 0 RG 1.5 w 42 544 m 553 544 l S
-BT 0.07 0.07 0.07 rg /F1 9 Tf 42 530 Td (Al Rawdah Center Superchargers) Tj ET
-BT 0.07 0.07 0.07 rg /F1 9 Tf 351.99 530 Td (51) Tj ET
-BT 0.07 0.07 0.07 rg /F1 9 Tf 416.97 530 Td (2,546.92) Tj ET
-BT 0.07 0.07 0.07 rg /F1 9 Tf 517.97 530 Td (3,202.91) Tj ET
+BT 0.07 0.07 0.07 rg /F1 9 Tf 42 530 Td (Olaya Towers Charging Hub) Tj ET
+BT 0.07 0.07 0.07 rg /F1 9 Tf 351.99 530 Td (90) Tj ET
+BT 0.07 0.07 0.07 rg /F1 9 Tf 416.97 530 Td (3,075.45) Tj ET
+BT 0.07 0.07 0.07 rg /F1 9 Tf 517.97 530 Td (3,278.67) Tj ET
 0.85 0.87 0.86 RG 0.5 w 42 524.5 m 553 524.5 l S
-BT 0.07 0.07 0.07 rg /F1 9 Tf 42 513 Td (Olaya Towers Charging Hub) Tj ET
-BT 0.07 0.07 0.07 rg /F1 9 Tf 351.99 513 Td (89) Tj ET
-BT 0.07 0.07 0.07 rg /F1 9 Tf 416.97 513 Td (2,998.41) Tj ET
-BT 0.07 0.07 0.07 rg /F1 9 Tf 517.97 513 Td (3,181.48) Tj ET
+BT 0.07 0.07 0.07 rg /F1 9 Tf 42 513 Td (Al Rawdah Center Superchargers) Tj ET
+BT 0.07 0.07 0.07 rg /F1 9 Tf 351.99 513 Td (51) Tj ET
+BT 0.07 0.07 0.07 rg /F1 9 Tf 416.97 513 Td (2,546.92) Tj ET
+BT 0.07 0.07 0.07 rg /F1 9 Tf 517.97 513 Td (3,202.91) Tj ET
 0.85 0.87 0.86 RG 0.5 w 42 507.5 m 553 507.5 l S
 BT 0.07 0.07 0.07 rg /F1 9 Tf 42 496 Td (KAFD Fast Charge) Tj ET
-BT 0.07 0.07 0.07 rg /F1 9 Tf 351.99 496 Td (69) Tj ET
-BT 0.07 0.07 0.07 rg /F1 9 Tf 416.97 496 Td (2,416.81) Tj ET
-BT 0.07 0.07 0.07 rg /F1 9 Tf 517.97 496 Td (2,613.25) Tj ET
+BT 0.07 0.07 0.07 rg /F1 9 Tf 351.99 496 Td (68) Tj ET
+BT 0.07 0.07 0.07 rg /F1 9 Tf 416.97 496 Td (2,347.11) Tj ET
+BT 0.07 0.07 0.07 rg /F1 9 Tf 517.97 496 Td (2,519.15) Tj ET
 0.85 0.87 0.86 RG 0.5 w 42 490.5 m 553 490.5 l S
 BT 0.07 0.07 0.07 rg /F1 9 Tf 42 479 Td (Al Malqa Plaza Station) Tj ET
-BT 0.07 0.07 0.07 rg /F1 9 Tf 351.99 479 Td (80) Tj ET
-BT 0.07 0.07 0.07 rg /F1 9 Tf 416.97 479 Td (2,238.42) Tj ET
+BT 0.07 0.07 0.07 rg /F1 9 Tf 351.99 479 Td (81) Tj ET
+BT 0.07 0.07 0.07 rg /F1 9 Tf 416.97 479 Td (2,243.58) Tj ET
 BT 0.07 0.07 0.07 rg /F1 9 Tf 517.97 479 Td (2,169.10) Tj ET
 0.85 0.87 0.86 RG 0.5 w 42 473.5 m 553 473.5 l S
 BT 0.07 0.07 0.07 rg /F1 9 Tf 42 462 Td (Hittin Gateway Chargers) Tj ET
@@ -456,11 +456,6 @@ BT 0.07 0.07 0.07 rg /F1 9 Tf 357 309 Td (0) Tj ET
 BT 0.07 0.07 0.07 rg /F1 9 Tf 434.49 309 Td (0.00) Tj ET
 BT 0.07 0.07 0.07 rg /F1 9 Tf 535.49 309 Td (0.00) Tj ET
 0.85 0.87 0.86 RG 0.5 w 42 303.5 m 553 303.5 l S
-BT 0.07 0.07 0.07 rg /F1 9 Tf 42 292 Td (Dubai Marina Chargers) Tj ET
-BT 0.07 0.07 0.07 rg /F1 9 Tf 357 292 Td (0) Tj ET
-BT 0.07 0.07 0.07 rg /F1 9 Tf 434.49 292 Td (0.00) Tj ET
-BT 0.07 0.07 0.07 rg /F1 9 Tf 535.49 292 Td (0.00) Tj ET
-0.85 0.87 0.86 RG 0.5 w 42 286.5 m 553 286.5 l S
 BT 0.36 0.4 0.37 rg /F1 8 Tf 42 32 Td (ChargeSpot, demo data: payments and charger sensors are simulated.) Tj ET
 BT 0.36 0.4 0.37 rg /F1 8 Tf 512.08 32 Td (Page 2 of 2) Tj ET
 endstream
@@ -475,10 +470,10 @@ xref
 0000000384 00000 n 
 0000000518 00000 n 
 0000000654 00000 n 
-0000014964 00000 n 
-0000015100 00000 n 
+0000014968 00000 n 
+0000015104 00000 n 
 trailer
 << /Size 10 /Root 1 0 R /Info 5 0 R >>
 startxref
-24883
+24603
 %%EOF

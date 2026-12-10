@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}{% from "icons.html" import icon %}
+{% block title %}Enter the code{% endblock %}
+{% block body_class %}front gate{% endblock %}
+{% block shell %}<header class="front-top"><a class="brand" href="{{ url_for('auth.index') }}" aria-label="ChargeSpot home"><span class="mark">{{ icon('zap', 20) }}</span>ChargeSpot</a></header>{% endblock %}
+{% block content %}
+{% include "lot_scene.html" %}
+<div class="gate-form">
+  <h1>Enter the code</h1>
+  <p class="muted lead">We sent 6 digits to <strong>{{ mail.to }}</strong>.</p>
+  <aside class="mail" aria-label="Demo email">
+    <p class="mail-demo">Demo: no email is sent, so it is shown here.</p>
+    <div class="mail-card">
+      <p class="mail-from"><span class="mark">{{ icon('zap', 18) }}</span><strong>{{ mail.from }}</strong><span>to {{ mail.to }}</span></p>
+      <p class="mail-subject">{{ mail.subject }}</p>
+      <p class="mail-code" aria-label="{{ mail.code | list | join(' ') }}">{{ mail.code_spaced }}</p>
+      <p>{{ mail.text }}</p>
+      <button type="button" class="btn small" data-fill='{"code": "{{ mail.code }}"}'>Fill in this code</button>
+    </div>
+  </aside>
+  <form method="post" novalidate>
+    {{ csrf() }}
+    <div class="field"><label for="code">Code from the email</label>
+      <div class="code-box"><input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" data-digits="6" required{{ invalid('code') }}></div>{{ field_error('code') }}</div>
+    <button class="btn block large" type="submit">Create account</button>
+  </form>
+  <div class="gate-more">
+    <form method="post" action="{{ url_for('auth.register_new_code') }}">{{ csrf() }}<button class="btn outline small" type="submit">Send a new code</button></form>
+    <a href="{{ url_for('auth.register') }}">Use another email</a>
+  </div>
+</div>
+{% endblock %}

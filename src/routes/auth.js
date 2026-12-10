@@ -1,6 +1,7 @@
 // Start page, registration, login and logout.
 import * as accounts from "../services/accounts.js";
 import * as map from "../services/map.js";
+import * as signup from "../services/signup.js";
 import { ServiceError } from "../validation.js";
 
 /** Only go back to a page of this website: "/reserve" is fine, "//other.site" is not. */
@@ -41,6 +42,50 @@ function login(ctx) {
   }
 }
 
+// ------------------------------------------------------------------ a new account: the form, then the code
+const showCode = (ctx, open, status) =>
+  ctx.render("auth/register_code.html", { mail: signup.message(open) }, status);
+
+/** Runs the step with the open sign-up of this visitor, or goes back to the form when there is none. */
+const withSignup = (step) => (ctx) => {
+  const open = signup.find(ctx, ctx.session.signup);
+  if (open) return step(ctx, open);
+  ctx.flash("Please fill in the form first. Then you get a code.");
+  return ctx.redirect("auth.register");
+};
+
+function register(ctx) {
+  try {
+    ctx.session.signup = signup.start(ctx, ctx.form);
+    return ctx.redirect("auth.register_code");
+  } catch (error) {
+    ctx.fail(error);
+    return ctx.render("auth/register.html", { form: ctx.form }, 400);
+  }
+}
+
+const confirmCode = withSignup((ctx, open) => {
+  try {
+    ctx.login(signup.confirm(ctx, open, ctx.form.get("code")));
+    ctx.flash("Welcome to ChargeSpot! Add your vehicle and a payment card to start reserving.", "success");
+    return ctx.redirect("driver.profile");
+  } catch (error) {
+    ctx.fail(error);
+    return showCode(ctx, open, 400);
+  }
+});
+
+const sendNewCode = withSignup((ctx, open) => {
+  try {
+    signup.sendNewCode(ctx, open);
+    ctx.flash("You have a new code. The old one does not work any more.", "success");
+    return ctx.redirect("auth.register_code");
+  } catch (error) {
+    ctx.fail(error);
+    return showCode(ctx, open, 400);
+  }
+});
+
 function logout(ctx) {
   ctx.logout();
   ctx.flash("You have been logged out.");
@@ -55,18 +100,13 @@ export default {
     },
   },
   "auth.register": {
-    GET: (ctx) => ctx.render("auth/register.html", { form: ctx.form }),
-    POST(ctx) {
-      try {
-        ctx.login(accounts.registerDriver(ctx, ctx.form));
-        ctx.flash("Welcome to ChargeSpot! Add your vehicle and a payment card to start reserving.", "success");
-        return ctx.redirect("driver.profile");
-      } catch (error) {
-        ctx.fail(error);
-        return ctx.render("auth/register.html", { form: ctx.form }, 400);
-      }
-    },
+    // "Use another email" comes back here with the name and phone still filled in
+    GET: (ctx) => ctx.render("auth/register.html",
+      { form: new Map(Object.entries(signup.find(ctx, ctx.session.signup) ?? {})) }),
+    POST: register,
   },
+  "auth.register_code": { GET: withSignup((ctx, open) => showCode(ctx, open)), POST: confirmCode },
+  "auth.register_new_code": { POST: sendNewCode },
   "auth.login": { GET: (ctx) => showLogin(ctx), POST: login },
   "auth.logout": { POST: logout },
 };

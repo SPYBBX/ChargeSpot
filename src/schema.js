@@ -13,6 +13,20 @@ CREATE TABLE IF NOT EXISTS users (
     last_login_at TEXT
 );
 
+-- People who filled in the registration form but did not enter the code from the email yet.
+CREATE TABLE IF NOT EXISTS signups (
+    id            TEXT    PRIMARY KEY,
+    email         TEXT    NOT NULL,
+    name          TEXT    NOT NULL,
+    phone         TEXT,
+    password_hash TEXT    NOT NULL,
+    code          TEXT    NOT NULL CHECK (length(code) = 6),
+    tries         INTEGER NOT NULL DEFAULT 0,
+    codes_sent    INTEGER NOT NULL DEFAULT 1,
+    expires_at    TEXT    NOT NULL,
+    created_at    TEXT    NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS vehicles (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id        INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,

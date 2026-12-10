@@ -3,17 +3,27 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MINUTE, add } from "../src/dates.js";
 import { syncAdmin } from "../src/services/accounts.js";
-import { ADMIN, Browser, adminBrowser, createApp, driverBrowser, saraId, userId } from "./helpers.js";
+import { ADMIN, Browser, adminBrowser, count, createApp, driverBrowser, saraId, userId } from "./helpers.js";
 
 const NEW_DRIVER = { name: "Nawaf Test", email: "nawaf@example.com", phone: "+966 50 111 2233",
   password: "Secure123", confirm: "Secure123" };
 
+/** The code in the demo email on the page. */
+const codeOn = (page) => /"code": "(\d{6})"/.exec(page.text)[1];
+const wrong = (code) => (code === "111111" ? "222222" : "111111");
+
 test("TC01 driver registers with valid data", async () => {
   const app = createApp();
   const browser = new Browser(app);
-  const r = await browser.post("/register", NEW_DRIVER);
+  const form = await browser.post("/register", NEW_DRIVER);
+  assert.equal(form.location, "/register/code");
+  assert.equal(userId(app, NEW_DRIVER.email), null); // no account before the code
+  const page = await browser.get("/register/code");
+  assert.match(page.text, /no email is sent, so it is shown here/);
+  const r = await browser.post("/register/code", { code: codeOn(page) });
   assert.equal(r.status, 302);
   assert.equal(r.location, "/profile");
+  assert.equal(count(app, "signups"), 0);
   const user = app.db.get("SELECT * FROM users WHERE email = 'nawaf@example.com'");
   assert.equal(user.role, "driver");
   assert.equal(user.is_active, 1);
@@ -149,4 +159,56 @@ test("TC81 after 5 wrong passwords the login waits 15 minutes", async () => {
   assert.equal((await browser.login("driver@chargespot.sa", "Driver@123")).status, 302); // others are not affected
   app.time = add(app.time, 16 * MINUTE);
   assert.equal((await new Browser(app).login(ADMIN.email, ADMIN.password)).location, "/admin/");
+});
+
+test("TC93 a wrong code does not create an account", async () => {
+  const app = createApp();
+  const browser = new Browser(app);
+  await browser.post("/register", NEW_DRIVER);
+  const code = codeOn(await browser.get("/register/code"));
+  assert.match((await browser.post("/register/code", { code: "12" })).text, /Enter the 6 digits from the email\./);
+  const first = await browser.post("/register/code", { code: wrong(code) });
+  assert.equal(first.status, 400);
+  assert.match(first.text, /This code is not right\. You have 4 tries left\./);
+  for (let i = 0; i < 4; i++) await browser.post("/register/code", { code: wrong(code) });
+  const locked = await browser.post("/register/code", { code }); // the right code is too late now
+  assert.match(locked.text, /Too many wrong codes\. Please ask for a new code\./);
+  assert.equal(userId(app, NEW_DRIVER.email), null);
+  assert.equal((await browser.post("/register/code/new")).location, "/register/code");
+  const fresh = codeOn(await browser.get("/register/code"));
+  assert.equal((await browser.post("/register/code", { code: `${fresh.slice(0, 3)} ${fresh.slice(3)}` })).location, "/profile");
+});
+
+test("TC94 a code stops working after 10 minutes", async () => {
+  const app = createApp();
+  const browser = new Browser(app);
+  await browser.post("/register", NEW_DRIVER);
+  const code = codeOn(await browser.get("/register/code"));
+  app.time = add(app.time, 11 * MINUTE);
+  const late = await browser.post("/register/code", { code });
+  assert.equal(late.status, 400);
+  assert.match(late.text, /This code is too old\. Please ask for a new code\./);
+  await browser.post("/register/code/new");
+  assert.equal((await browser.post("/register/code", { code: codeOn(await browser.get("/register/code")) })).location, "/profile");
+  assert.equal(count(app, "users", "email = 'nawaf@example.com'"), 1);
+});
+
+test("TC95 the code belongs to one sign-up and one email", async () => {
+  const app = createApp();
+  const [first, second] = [new Browser(app), new Browser(app)];
+  for (const path of ["/register/code", "/register/code/new"]) { // nobody can skip the form
+    const r = path.endsWith("new") ? await first.post(path) : await first.get(path);
+    assert.equal(r.location, "/register");
+  }
+  for (const browser of [first, second]) await browser.post("/register", NEW_DRIVER);
+  const [one, two] = [codeOn(await first.get("/register/code")), codeOn(await second.get("/register/code"))];
+  const cookie = Buffer.from(first.cookie.split("=")[1].split(".")[0], "base64url").toString();
+  assert.ok(!cookie.includes(one)); // the cookie can be read by the visitor, so the code is not in it
+  assert.equal((await first.post("/register/code", { code: one })).location, "/profile");
+  const taken = await second.post("/register/code", { code: two });
+  assert.equal(taken.status, 400);
+  assert.match(taken.text, /An account with this email already exists\./);
+  assert.equal(count(app, "users", "email = 'nawaf@example.com'"), 1);
+  for (let i = 0; i < 4; i++) await second.post("/register/code/new");
+  assert.match((await second.post("/register/code/new")).text, /too many codes/);
 });

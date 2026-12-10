@@ -55,6 +55,11 @@
     $("form button[type='submit']").focus();
   }));
 
+  // only digits, so a code can also be pasted as "123 456"
+  each("[data-digits]", (input) => input.addEventListener("input", () => {
+    input.value = input.value.replace(/\D/g, "").slice(0, Number(input.dataset.digits));
+  }));
+
   each("[data-counter]", (area) => {
     const left = document.getElementById(area.dataset.counter);
     const update = () => { left.textContent = `${area.maxLength - area.value.length} characters left`; };

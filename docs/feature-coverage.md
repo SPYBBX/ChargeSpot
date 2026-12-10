@@ -5,7 +5,7 @@ Services are in `src/services/`, pages in `templates/`.
 
 | ID | Backlog item | State | Service | Pages and addresses | Tests |
 |----|--------------|-------|---------|---------------------|-------|
-| S1 | Driver registration and login | Implemented | `accounts.js` | `auth/register`, `auth/login` | TC01–TC05, TC10 |
+| S1 | Driver registration and login | Implemented | `accounts.js`, `signup.js` | `auth/register`, `auth/register_code`, `auth/login` | TC01–TC05, TC10, TC93–TC95 |
 | S2 | Admin login | Implemented | `accounts.js` | `auth/login` (one page for both roles) | TC08, TC09, TC79–TC81 |
 | S3 | Vehicle information | Implemented | `accounts.js` | `driver/profile` | TC47–TC49 |
 | S4 | Manage charging stations | Implemented | `stations.js`, `map.js` | `admin/map`, `admin/stations`, `admin/station_detail` | TC33, TC34, TC39, TC68–TC73 |

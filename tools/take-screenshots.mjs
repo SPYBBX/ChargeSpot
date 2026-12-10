@@ -1,8 +1,9 @@
-// Takes the pictures in docs/screenshots (1440 x 900) with the Microsoft Edge that is part of Windows.
+// Takes the pictures in docs/screenshots (1440 x 900, and docs/screenshots/phone with 390 x 844) with the Microsoft Edge that is part of Windows.
 // It plays a demo on the local website: a driver books, charges and pays; the administrator manages stations.
 //
 //   npm run dev                          (in another window; needs the file .dev.vars)
 //   node tools/take-screenshots.mjs
+import { mkdirSync } from "node:fs";
 import { chromium } from "playwright-core";
 
 process.loadEnvFile(".dev.vars"); // the private administrator login and the sensor key of this computer
@@ -12,9 +13,9 @@ const OUT = "docs/screenshots";
 const browser = await chromium.launch({ channel: "msedge" });
 
 /** A new window with its own login. */
-async function openWindow(size = { width: 1440, height: 900 }) {
+async function openWindow(size = { width: 1440, height: 900 }, device = {}) {
   const context = await browser.newContext({
-    viewport: size, locale: "en-GB",
+    viewport: size, ...device, locale: "en-GB",
     geolocation: { latitude: 24.7136, longitude: 46.6753 }, permissions: ["geolocation"],
   });
   const page = await context.newPage();
@@ -70,6 +71,21 @@ const visitor = await openWindow();
 await visitor.open("/");
 await visitor.page.waitForTimeout(4000); // the car on the picture is charged
 await visitor.shot("00-start-page");
+
+/** Fills in the form for a new account and stops at the page with the code. */
+async function signUp(window, name, email) {
+  await window.open("/register");
+  for (const [id, value] of Object.entries({ name, email, phone: "+966 50 111 2233", password: "Charge2026", confirm: "Charge2026" })) {
+    await window.page.fill(`#${id}`, value);
+  }
+  await window.press("Send me the code");
+  await window.page.waitForURL("**/register/code");
+  await window.press("Fill in this code");
+}
+await signUp(visitor, "Layan Ahmed", "layan@example.com");
+await visitor.shot("32-sign-up-code");
+await visitor.press("Create account");
+await visitor.page.waitForURL("**/profile");
 
 const driver = await openWindow();
 await driver.open("/login");
@@ -193,30 +209,70 @@ await admin.page.evaluate(() => { window.ChargeSpotMap.setView([23.5, 47], 3, { 
 await admin.mapShot("26-admin-world-view");
 
 // ------------------------------------------------------------------ phone
-const phone = await openWindow({ width: 390, height: 844 });
-const screens = [];
-const keep = async (wait = 1300) => {
-  await phone.page.waitForTimeout(wait);
-  screens.push((await phone.page.screenshot()).toString("base64"));
-};
-await phone.open("/");
-await keep();
+mkdirSync(`${OUT}/phone`, { recursive: true });
+const PHONE = [{ width: 390, height: 844 }, { deviceScaleFactor: 2, isMobile: true, hasTouch: true }];
+const taken = {};
+/** A window of a phone. keep() saves what is on the screen. */
+async function openPhone() {
+  const phone = await openWindow(...PHONE);
+  phone.keep = async (name, wait = 1300) => {
+    await phone.page.evaluate(() => document.activeElement?.blur());
+    await phone.page.waitForTimeout(wait);
+    taken[name] = (await phone.page.screenshot({ path: `${OUT}/phone/${name}.png` })).toString("base64");
+    console.log(`phone/${name}`);
+  };
+  return phone;
+}
+const MESSAGE = 6500; // after this time a message at the bottom has gone
+
+const guest = await openPhone();
+await guest.open("/");
+await guest.keep("start");
+await signUp(guest, "Omar Khalid", "omar@example.com");
+await guest.page.evaluate(() => scrollTo(0, 0));
+await guest.keep("sign-up-code");
+
+const phone = await openPhone();
 await phone.login("driver@chargespot.sa", "Driver@123");
-await phone.page.waitForTimeout(6500); // the welcome message has gone
+await phone.page.waitForTimeout(MESSAGE);
+await phone.open("/map");
+await phone.keep("map", 5000);
 await phone.open("/map?find=1");
 await phone.page.waitForSelector(".hit");
-await keep(4000);
+await phone.keep("nearest", 4000);
 await phone.page.getByRole("link", { name: /Reserve bay/ }).click();
 await phone.page.waitForURL("**/reserve*");
 await phone.press("As soon as possible");
-await keep();
+await phone.keep("reserve");
 await phone.press("Confirm reservation");
 await phone.page.waitForURL("**/reservations/*");
-await phone.page.waitForTimeout(6500);
-await keep();
+await phone.keep("confirmed", MESSAGE);
+await phone.page.locator("button:enabled", { hasText: "Check in" }).waitFor({ timeout: 180000 });
+await phone.press("Check in");
+await phone.page.waitForURL("**/sessions/*");
+await phone.keep("charging", MESSAGE);
+await phone.page.fill("#energy_kwh", "24.2");
+await phone.press("Stop charging");
+await phone.keep("receipt", MESSAGE);
+await phone.page.locator(".rate-card").click();
+await phone.page.waitForURL("**/stations/*");
+await phone.page.evaluate(() => document.querySelector("#reviews").scrollIntoView({ block: "start" }));
+await phone.keep("reviews");
+
+const boss = await openPhone();
+await boss.login(process.env.ADMIN_EMAIL, process.env.ADMIN_PASSWORD);
+await boss.page.waitForTimeout(MESSAGE);
+await boss.open("/admin/");
+await boss.keep("admin-dashboard");
+await boss.open("/admin/reports?period=daily");
+await boss.keep("admin-reports");
+await boss.open("/admin/map");
+await boss.keep("admin-map", 5000);
+
 const sheet = await openWindow({ width: 1640, height: 880 });
-await sheet.page.setContent(`<body style="margin:0;display:flex;gap:20px;padding:18px;background:#fff">${screens.map((s) =>
-  `<img style="width:386px;border-radius:22px" src="data:image/png;base64,${s}">`).join("")}</body>`);
+await sheet.page.setContent(`<body style="margin:0;display:flex;gap:20px;padding:18px;background:#fff">${
+  ["start", "nearest", "reserve", "confirmed"].map((name) =>
+    `<img style="width:386px;border-radius:22px" src="data:image/png;base64,${taken[name]}">`).join("")}</body>`);
 await sheet.shot("29-phone");
 
 await browser.close();

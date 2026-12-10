@@ -7,7 +7,7 @@
 {% include "lot_scene.html" %}
 <div class="gate-form">
   <h1>Create your account</h1>
-  <p class="muted lead">You add your car and payment card in the next step.</p>
+  <p class="muted lead">We send a code to your email. Then you add your car and payment card.</p>
   <form method="post" novalidate>
     {{ csrf() }}
     <div class="field"><label for="name">Full name</label>
@@ -26,7 +26,7 @@
       <div class="field"><label for="confirm">Confirm password</label>
         <input id="confirm" name="confirm" type="password" autocomplete="new-password" required{{ invalid('confirm') }}>{{ field_error('confirm') }}</div>
     </div>
-    <button class="btn block large" type="submit">Create account</button>
+    <button class="btn block large" type="submit">Send me the code</button>
   </form>
   <p class="muted">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
 </div>

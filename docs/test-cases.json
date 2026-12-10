@@ -3,8 +3,8 @@
     "id": "TC01",
     "use_case": "Accounts & Security (S1, S2, S21, S25)",
     "title": "Driver registers with valid data",
-    "steps_input": "POST /register name='Nawaf Test', email=nawaf@example.com, phone=+966 50 111 2233, password=Secure123 (confirmed)",
-    "expected_result": "Account created with role driver, password stored hashed (not plain text), driver logged in and redirected to profile",
+    "steps_input": "POST /register name='Nawaf Test', email=nawaf@example.com, phone=+966 50 111 2233, password=Secure123 (confirmed), then the 6-digit code from the demo email",
+    "expected_result": "No account before the code; after the code the account is created with role driver, password stored hashed (not plain text), driver logged in and redirected to profile",
     "status": "Pass",
     "test_file": "test/accounts.test.js"
   },
@@ -826,5 +826,32 @@
     "expected_result": "PDF file with 12 weekly rows, the total of 3 charges and SAR 39.00, and the stations; the driver gets error 403",
     "status": "Pass",
     "test_file": "test/reports.test.js"
+  },
+  {
+    "id": "TC93",
+    "use_case": "Accounts & Security (S1, S2, S21, S25)",
+    "title": "Wrong sign-up code",
+    "steps_input": "Enter 2 digits, then 5 wrong codes, then the right code, then ask for a new code and enter it",
+    "expected_result": "Error for each wrong code with the number of tries left; after 5 wrong codes the old code is locked; the account is created only with the new code",
+    "status": "Pass",
+    "test_file": "test/accounts.test.js"
+  },
+  {
+    "id": "TC94",
+    "use_case": "Accounts & Security (S1, S2, S21, S25)",
+    "title": "Sign-up code that is too old",
+    "steps_input": "Enter the right code after 11 minutes, then ask for a new code",
+    "expected_result": "'This code is too old.' and no account; the new code creates one account",
+    "status": "Pass",
+    "test_file": "test/accounts.test.js"
+  },
+  {
+    "id": "TC95",
+    "use_case": "Accounts & Security (S1, S2, S21, S25)",
+    "title": "A code belongs to one sign-up",
+    "steps_input": "Open /register/code without the form; two visitors sign up with the same email and enter their codes; ask for more than 5 codes",
+    "expected_result": "Sent back to the form; the first visitor gets the account, the second gets 'An account with this email already exists.'; no more codes after the fifth; the code is not in the cookie",
+    "status": "Pass",
+    "test_file": "test/accounts.test.js"
   }
 ]

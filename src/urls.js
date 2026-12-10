@@ -3,6 +3,8 @@
 export const PATHS = {
   "auth.index": "/",
   "auth.register": "/register",
+  "auth.register_code": "/register/code",
+  "auth.register_new_code": "/register/code/new",
   "auth.login": "/login",
   "auth.logout": "/logout",
 
