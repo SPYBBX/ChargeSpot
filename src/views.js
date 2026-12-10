@@ -20,6 +20,8 @@ env.addFilter("fixed", (value, digits = 2) => Number(value).toFixed(digits));
 env.addFilter("clock", (seconds) => [seconds / 3600, seconds / 60 % 60, seconds % 60]
   .map((n) => String(Math.floor(n)).padStart(2, "0")).join(":"));
 env.addFilter("slug", (value) => String(value ?? "").toLowerCase().replaceAll(" ", "-").replaceAll("/", ""));
+/** The address with the district, without saying the same place twice. */
+env.addFilter("place", (s) => (s.address.includes(s.district) ? s.address : `${s.address}, ${s.district}`));
 env.addFilter("pluck", (rows, field) => rows.map((r) => r[field]));
 env.addFilter("max", (values) => Math.max(...values));
 env.addFilter("min", (values) => Math.min(...values));

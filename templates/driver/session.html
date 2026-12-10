@@ -1,64 +1,56 @@
 {% extends "base.html" %}
 {% from "macros.html" import csrf, badge %}{% from "icons.html" import icon %}
 {% block title %}Charge #{{ s.id }}{% endblock %}
+{% block body_class %}{{ 'charging' if not s.end_time }}{% endblock %}
 {% block content %}
 {% if not s.end_time %}
-<div class="page-head"><div><h1>Charging in progress</h1><p>{{ s.station_name }}, charger {{ s.code }}, {{ s.connector_type }} {{ s.power_kw|num(0) }} kW</p></div></div>
-<div class="grid side">
-  <section class="card live" id="live-session" data-elapsed="{{ elapsed }}" data-power="{{ s.power_kw }}" data-price="{{ s.price_per_kwh }}" data-window="{{ window }}">
-    {% include "driver/_ring.html" %}
-    <dl class="live-numbers">
+<article class="pass live" id="live-session" data-elapsed="{{ elapsed }}" data-power="{{ s.power_kw }}" data-price="{{ s.price_per_kwh }}" data-window="{{ window }}">
+  <div class="bigbay filling" role="progressbar" aria-label="Reserved time used" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100" style="--p:{{ progress }}"><i class="level" aria-hidden="true"></i><span class="post" aria-hidden="true"></span><svg class="car" aria-hidden="true"><use href="#car"/></svg></div>
+  <div class="pass-main">
+    <h1><span class="lamp" aria-hidden="true"></span>Charging in bay {{ s.code }}</h1>
+    <p class="lead">{{ s.station_name }}, {{ s.connector_type }} {{ s.power_kw|num(0) }} kW</p>
+    <p class="huge"><strong id="energy">{{ estimate|fixed }}</strong> kWh</p>
+    <dl class="figures">
+      <div><dt>Cost so far</dt><dd>SAR <span id="cost">{{ (estimate * s.price_per_kwh)|fixed }}</span></dd></div>
       <div><dt>Time</dt><dd id="elapsed">{{ elapsed|clock }}</dd></div>
-      <div><dt>Cost so far</dt><dd><small>SAR</small> <span id="cost">{{ (estimate * s.price_per_kwh)|fixed }}</span></dd></div>
-      <div><dt>Started</dt><dd>{{ s.start_time|dt('%H:%M') }}</dd></div>
-      <div><dt>Reserved until</dt><dd>{{ s.res_end|dt('%H:%M') }}</dd></div>
+      <div><dt>Bay is yours until</dt><dd>{{ s.res_end|dt('%H:%M') }}</dd></div>
     </dl>
-  </section>
-  <form class="card" method="post" action="{{ url_for('driver.stop', session_id=s.id) }}" novalidate>
-    {{ csrf() }}
-    <h2>Finish</h2>
-    <div class="field"><label for="energy_kwh">Meter reading (kWh)</label>
-      <input id="energy_kwh" name="energy_kwh" type="number" step="0.01" min="0.01" placeholder="Read from the charger"{{ invalid('energy_kwh') }}>
-      <div class="hint">Leave empty to use power × time.</div>{{ field_error('energy_kwh') }}</div>
-    <p class="muted">Energy × SAR {{ s.price_per_kwh|fixed }} per kWh, {% if card %}paid with the card ending <strong>{{ card.last4 }}</strong>.{% else %}but you have <a href="{{ url_for('driver.profile') }}">no saved card</a> yet.{% endif %}</p>
-    <button class="btn block large" type="submit">{{ icon('stop', 20) }}Stop charging and pay</button>
-  </form>
-</div>
-{% else %}
-{% if s.payment_status == 'Paid' %}
-<div class="done"><svg class="check" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="m15 27 8 8 15-17"/></svg>
-  <div><h1>Payment successful</h1><p>{{ s.cost|money }} charged to the card ending {{ payments[0].card_last4 }}.</p></div></div>
-{% else %}
-<div class="done failed"><span class="check">{{ icon('alert', 28) }}</span>
-  <div><h1>Payment failed, {{ s.cost|money }} open</h1><p>{{ payments[0].message }}</p></div></div>
-{% endif %}
-<div class="grid side">
-  <div class="stack">
-    <section class="card receipt">
-      <h2>Receipt for charge #{{ s.id }}</h2>
-      <dl class="kv">
-        <dt>Station</dt><dd>{{ s.station_name }}, {{ s.code }}</dd>
-        <dt>Started</dt><dd>{{ s.start_time|dt }}</dd>
-        <dt>Stopped</dt><dd>{{ s.end_time|dt }}</dd>
-        <dt>Energy</dt><dd>{{ s.energy_kwh|fixed }} kWh</dd>
-        <dt>Price per kWh</dt><dd>SAR {{ s.price_per_kwh|fixed }}</dd>
-      </dl>
-      <p class="total"><span>Total</span><strong>{{ s.cost|money }}</strong></p>
-    </section>
-    <a class="card rate-card" href="{{ url_for('driver.station', station_id=s.station_id) }}#reviews">
-      <span class="stars-hint" aria-hidden="true">{% for i in range(5) %}{{ icon('star', 22, None, 'full' if review and i < review.rating else '') }}{% endfor %}</span>
-      <span><strong>{{ 'You reviewed this station' if review else 'How was this station?' }}</strong><small class="muted">{{ 'Change your review any time.' if review else 'Rate it and help other drivers.' }}</small></span>{{ icon('chevron-right', 18) }}</a>
+    <form class="stop" method="post" action="{{ url_for('driver.stop', session_id=s.id) }}" novalidate>
+      {{ csrf() }}
+      <div class="field"><label for="energy_kwh">Meter reading in kWh (optional)</label>
+        <input id="energy_kwh" name="energy_kwh" type="number" step="0.01" min="0.01" placeholder="Read from the charger"{{ invalid('energy_kwh') }}>{{ field_error('energy_kwh') }}</div>
+      <button class="btn giant" type="submit">{{ icon('stop', 22) }}Stop charging and pay</button>
+      <p class="muted">{% if card %}Paid with the card ending {{ card.last4 }}.{% else %}You have <a href="{{ url_for('driver.profile') }}">no saved card</a> yet.{% endif %} Without a meter reading we count power × time.</p>
+    </form>
   </div>
-  <section class="card">
-    <h2>Payment</h2>
-    {% if s.payment_status != 'Paid' %}
-      <form method="post" action="{{ url_for('driver.retry_payment', session_id=s.id) }}">{{ csrf() }}
-        <button class="btn block" {{ '' if card else 'disabled' }}>{{ icon('refresh', 18) }}Try again{{ (' with card ending ' ~ card.last4) if card }}</button></form>
-      {% if not card %}<p><a href="{{ url_for('driver.profile') }}">Add a card first</a></p>{% endif %}
+</article>
+{% else %}
+<div class="paid-page">
+  <section class="paid-side">
+    {% if s.payment_status == 'Paid' %}
+    <svg class="check" viewBox="0 0 52 52" aria-hidden="true"><path d="m8 28 12 12 24-28"/></svg>
+    <h1>Payment successful</h1><p class="lead">{{ s.cost|money }} from the card ending {{ payments[0].card_last4 }}.</p>
+    {% else %}
+    <h1>Payment failed, {{ s.cost|money }} open</h1><p class="lead">{{ payments[0].message }}</p>
+    <form method="post" action="{{ url_for('driver.retry_payment', session_id=s.id) }}">{{ csrf() }}
+      <button class="btn large" {{ '' if card else 'disabled' }}>{{ icon('refresh', 20) }}Try again{{ (' with card ending ' ~ card.last4) if card }}</button></form>
+    {% if not card %}<p><a href="{{ url_for('driver.profile') }}">Add a card first</a></p>{% endif %}
     {% endif %}
+    <a class="now ask rate-card" href="{{ url_for('driver.station', station_id=s.station_id) }}#reviews"><span class="now-main"><strong>{{ 'You reviewed this station' if review else 'How was this station?' }}</strong><span>{{ 'Change your review any time.' if review else 'Rate it and help other drivers.' }}</span></span><span class="ask-stars" aria-hidden="true">{% for i in range(5) %}{{ icon('star', 18, None, 'full' if review and i < review.rating else '') }}{% endfor %}</span></a>
+    <a class="btn outline" href="{{ url_for('driver.history', tab='sessions') }}">All charges</a>
+  </section>
+  <section class="receipt" aria-labelledby="receipt-title">
+    <h2 id="receipt-title">Receipt {{ s.id }}</h2>
+    <p>{{ s.station_name }}<br>Bay {{ s.code }}</p>
+    <dl>
+      <dt>Started</dt><dd>{{ s.start_time|dt }}</dd>
+      <dt>Stopped</dt><dd>{{ s.end_time|dt }}</dd>
+      <dt>Energy</dt><dd>{{ s.energy_kwh|fixed }} kWh</dd>
+      <dt>Price per kWh</dt><dd>SAR {{ s.price_per_kwh|fixed }}</dd>
+    </dl>
+    <p class="receipt-total"><span>Total</span><strong>{{ s.cost|money }}</strong></p>
     {% for p in payments %}
-      <dl class="kv"><dt>Status</dt><dd>{{ badge(p.status) }}</dd><dt>Amount</dt><dd>{{ p.amount|money }}</dd>
-        <dt>Card</dt><dd>{{ ('•••• ' ~ p.card_last4) if p.card_last4 else '—' }}</dd><dt>Reference</dt><dd>{{ p.gateway_ref or '—' }}</dd><dt>Time</dt><dd>{{ p.created_at|dt }}</dd></dl>
+    <dl><dt>{{ 'Payment' if p.status == 'Success' else 'Declined' }}</dt><dd>{{ p.created_at|dt }}</dd><dt>Card</dt><dd>{{ ('•••• ' ~ p.card_last4) if p.card_last4 else '—' }}</dd><dt>Reference</dt><dd>{{ p.gateway_ref or '—' }}</dd></dl>
     {% endfor %}
   </section>
 </div>

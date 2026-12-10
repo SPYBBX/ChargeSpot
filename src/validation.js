@@ -20,6 +20,22 @@ export class ServiceError extends Error {
   }
 }
 
+/** Runs the checks of a form and reports all problems together, so the visitor can fix them in one go. */
+export function checkAll(...checks) {
+  const errors = [];
+  const values = checks.map((check) => {
+    try {
+      return check();
+    } catch (error) {
+      if (!(error instanceof ServiceError)) throw error;
+      errors.push(error);
+      return null;
+    }
+  });
+  if (errors.length) throw Object.assign(errors[0], { more: errors.slice(1) });
+  return values;
+}
+
 /** Form values are text; JSON bodies may also send numbers. Anything else counts as missing. */
 function text(value) {
   if (typeof value === "string") return value.trim();

@@ -1,6 +1,6 @@
 // Pages for drivers. The map is open to everyone, all other pages need a driver login.
 import { MINUTE, add, format, parse } from "../dates.js";
-import { DEFAULT_DISTRICT, DISTRICTS } from "../integrations/geolocation.js";
+import { DEFAULT_DISTRICT, DISTRICTS, locate } from "../integrations/geolocation.js";
 import * as accounts from "../services/accounts.js";
 import { coordsText, navigateUrl } from "../services/map.js";
 import * as notifications from "../services/notifications.js";
@@ -21,19 +21,40 @@ const driver = (handlers) => ({ role: "driver", ...handlers });
 const defaultStart = (ctx) =>
   new Date(Math.floor(add(ctx.now(), 30 * MINUTE) / (15 * MINUTE)) * 15 * MINUTE);
 
+/** The map is the first screen of every driver. Next to it is what matters now: the running charge or next booking. */
+function showMap(ctx) {
+  const userId = ctx.user?.id;
+  return ctx.render("driver/map.html", {
+    focus: Number(ctx.query.get("focus")) || "", find: ctx.query.has("find"),
+    districts: DISTRICTS.map((name) => ({ name, position: locate(name).join(",") })),
+    ...(userId && {
+      upcoming: reservations.upcoming(ctx, userId).map((r) => ({ ...r, can_check_in: reservations.canCheckIn(ctx, r) })),
+      active: sessions.active(ctx, userId),
+      vehicle: accounts.getVehicle(ctx, userId),
+      card: payments.getCard(ctx, userId),
+      to_review: reviews.nextToReview(ctx, userId),
+    }),
+  });
+}
+
+/** The bays of one station. The page shows the bay that was chosen on the map, or the first one that fits the car. */
 function showReserve(ctx, form, status) {
   const vehicle = accounts.getVehicle(ctx, ctx.user.id);
-  const chargers = bookableChargers(ctx);
-  const selected = chargers.find((c) => c.id === Number(form.get("charger_id"))) 
-    ?? chargers.find((c) => c.connector_type === vehicle?.connector_type) ?? chargers[0] ?? null;
+  const all = bookableChargers(ctx);
+  const fitting = all.filter((c) => c.connector_type === vehicle?.connector_type);
+  const selected = all.find((c) => c.id === Number(form.get("charger_id")))
+    ?? fitting.find((c) => c.status === "Available") ?? fitting[0] ?? all[0] ?? null;
+  const chargers = stations.withBookings(ctx, all.filter((c) => c.station_id === selected?.station_id));
+  const booked = reservations.busyTimes(ctx, chargers.map((c) => c.id));
   const duration = form.get("duration") ?? "60";
   const energy = selected ? Math.min(selected.power_kw * (Number(duration) || 0) / 60, vehicle?.battery_kwh ?? Infinity) : 0;
   return ctx.render("driver/reserve.html", {
     chargers, selected, vehicle, duration, energy,
-    stations: [...Map.groupBy(chargers, (c) => c.station_id)].map(([id, [c]]) => ({ id, name: c.station_name })),
+    busy: Object.fromEntries(chargers.map((c) => [c.id,
+      (booked.get(c.id) ?? []).map((r) => `${format(r.start_time, INPUT_FORMAT)}/${format(r.end_time, INPUT_FORMAT)}`).join(" ")])),
     card: payments.getCard(ctx, ctx.user.id),
     start: form.get("start") || format(defaultStart(ctx), INPUT_FORMAT),
-    earliest: format(ctx.now(), INPUT_FORMAT),
+    earliest: format(ctx.now(), INPUT_FORMAT), chosen_time: form.has("start"),
   }, status);
 }
 
@@ -83,7 +104,7 @@ function showStation(ctx, stationId, status) {
   const st = stations.getStation(ctx, stationId);
   if (!st.is_active) ctx.abort(404);
   if (ctx.user?.role === "admin") return ctx.redirect("admin.station_detail", { station_id: stationId });
-  const chargers = stations.listChargers(ctx, stationId);
+  const chargers = stations.withBookings(ctx, stations.listChargers(ctx, stationId));
   return ctx.render("driver/station.html", {
     st, chargers, free: chargers.filter((c) => !c.flagged && c.status === "Available").length, form: ctx.form,
     vehicle: ctx.user && accounts.getVehicle(ctx, ctx.user.id),
@@ -99,29 +120,8 @@ function showStation(ctx, stationId, status) {
 const toReviews = (ctx, stationId) => ctx.redirect(`${urlFor("driver.station", { station_id: stationId })}#reviews`);
 
 export default {
-  "driver.world_map": {
-    GET(ctx) {
-      if (ctx.user?.role === "admin") return ctx.redirect("admin.world_map");
-      return ctx.render("driver/map.html", {
-        vehicle: ctx.user && accounts.getVehicle(ctx, ctx.user.id), focus: Number(ctx.query.get("focus")) || "",
-      });
-    },
-  },
-
-  "driver.home": driver({
-    GET(ctx) {
-      const userId = ctx.user.id;
-      return ctx.render("driver/home.html", {
-        upcoming: reservations.upcoming(ctx, userId).map((r) => ({ ...r, can_check_in: reservations.canCheckIn(ctx, r) })),
-        active: sessions.active(ctx, userId),
-        vehicle: accounts.getVehicle(ctx, userId),
-        card: payments.getCard(ctx, userId),
-        stats: sessions.stats(ctx, userId),
-        to_review: reviews.nextToReview(ctx, userId),
-        notifications: notifications.inbox(ctx, userId, 1, 4).items,
-      });
-    },
-  }),
+  "driver.world_map": { GET: (ctx) => (ctx.user?.role === "admin" ? ctx.redirect("admin.world_map") : showMap(ctx)) },
+  "driver.home": driver({ GET: showMap }),
 
   "driver.search": driver({
     GET(ctx) {
@@ -172,6 +172,7 @@ export default {
         res, session: sessions.forReservation(ctx, reservation_id), max_cost: sessions.costFor(energy, res.price_per_kwh),
         can_check_in: reservations.canCheckIn(ctx, res), window_open: open, window_close: close,
         opens_in: Math.max(0, Math.floor((open - ctx.now()) / MINUTE)),
+        opens_in_seconds: Math.max(0, Math.ceil((open - ctx.now()) / 1000)),
       });
     },
   }),

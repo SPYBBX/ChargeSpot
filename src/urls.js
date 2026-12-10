@@ -59,6 +59,7 @@ export const PATHS = {
   "api.charger": "/api/chargers/:charger_id",
   "api.iot_status": "/api/iot/status",
   "api.map_points": "/api/map/points",
+  "api.nearest": "/api/nearest",
   "api.health": "/api/health",
 };
 

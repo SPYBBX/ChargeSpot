@@ -1,33 +1,39 @@
 {% extends "base.html" %}
-{% from "icons.html" import icon %}
-{% from "macros.html" import cells, rating %}
-{% block title %}Find and reserve EV chargers{% endblock %}
+{% from "icons.html" import icon %}{% from "macros.html" import strip, rating %}
+{% block title %}Find the nearest free EV charger{% endblock %}
+{% block body_class %}front{% endblock %}
+{% block shell %}
+<header class="front-top"><a class="brand" href="{{ url_for('auth.index') }}" aria-label="ChargeSpot home"><span class="mark">{{ icon('zap', 20) }}</span>ChargeSpot</a>
+  <nav aria-label="Main"><a href="{{ url_for('auth.login') }}">Log in</a><a class="btn outline small" href="{{ url_for('auth.register') }}">Sign up</a></nav></header>
+{% endblock %}
 {% block content %}
 <section class="hero">
+  {% include "lot_scene.html" %}
   <div class="hero-copy">
-    <h1><span>Find a free charger.</span> <span>Reserve it.</span> <span>Plug in.</span></h1>
-    <p>See every ChargeSpot station on one map, hold the charger that fits your car, and pay only for the energy you use.</p>
+    <h1>The nearest free charger, held for you.</h1>
+    <p>ChargeSpot looks at every charger in the network and takes you to the closest one that is free and fits your car.</p>
     <div class="actions">
-      <a class="btn large" href="{{ url_for('driver.world_map') }}">{{ icon('map', 20) }}Open the charging map</a>
-      <a class="btn large outline" href="{{ url_for('auth.register') }}">Create an account</a>
+      <a class="btn giant" href="{{ url_for('driver.world_map', find=1) }}">{{ icon('crosshair', 24) }}Find nearest charger</a>
+      <a class="btn giant outline" href="{{ url_for('driver.world_map') }}">Open the charging map</a>
     </div>
-  </div>
-  <div class="battery" aria-labelledby="free-now">
-    <p id="free-now"><strong>{{ network.free }}</strong> of {{ network.chargers|length }} chargers are free right now</p>
-    {{ cells(network.chargers, network.free, 'big') }}
-    <ul class="key"><li><i class="available"></i>Free</li><li><i class="reserved"></i>Reserved</li><li><i class="occupied"></i>Charging</li><li><i class="out-of-service"></i>Out of service</li></ul>
-    <ul class="top-list">
-      {% for p in network.top %}
-      <li><a href="{{ url_for('driver.station', station_id=p.id) }}"><span><strong>{{ p.name }}</strong><small>{{ p.district }}</small></span>
-        {{ rating(p.rating, p.review_count) }}{{ icon('chevron-right', 18) }}</a></li>
-      {% endfor %}
-    </ul>
+    <p class="hero-live"><span class="lamp" aria-hidden="true"></span>{{ network.free }} of {{ network.chargers|length }} chargers are free right now</p>
   </div>
 </section>
 
-<section class="steps" aria-label="How it works">
-  <div><h2>1. Find</h2><p>Filter by connector, price and distance, read what other drivers say, and get directions in Google Maps.</p></div>
-  <div><h2>2. Reserve</h2><p>Hold a charger for 30 to 240 minutes. Booking is free and you can change or cancel it before check-in.</p></div>
-  <div><h2>3. Charge</h2><p>Check in on your phone, plug in and stop when you are done. Cost is energy × price per kWh.</p></div>
+<section class="front-band" aria-labelledby="free-title">
+  <h2 id="free-title">Free right now</h2>
+  <ul class="front-list">
+    {% for p in network.top %}
+    <li><a href="{{ url_for('driver.station', station_id=p.id) }}"><strong>{{ p.name }}</strong><span>{{ p.district }}</span>{{ strip(p.chargers, p.available_count) }}{{ rating(p.rating, p.review_count) }}</a></li>
+    {% endfor %}
+  </ul>
 </section>
+
+<section class="front-rules" aria-labelledby="rules-title">
+  <h2 id="rules-title">How booking works</h2>
+  <p><strong>Booking is free.</strong> Hold a bay for 30 minutes to 4 hours, and change or cancel it any time before you check in.</p>
+  <p><strong>It waits 15 minutes.</strong> If you are later than that, the bay opens again for other drivers. You pay nothing.</p>
+  <p><strong>You pay for energy.</strong> When you stop, your saved card pays the kWh you used at the price on the bay.</p>
+</section>
+<footer>ChargeSpot, CS 1350 Software Engineering 1. Stations, prices, payments and reviews are demo data.</footer>
 {% endblock %}

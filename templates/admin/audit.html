@@ -3,10 +3,10 @@
 {% from "macros.html" import pagination %}
 {% block title %}Audit history{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Audit history</h1><p>Every change to stations and chargers: who, what, when, old → new.</p></div>
+<header class="head"><div><h1>Audit history</h1><p>Every change to stations and chargers: who, what, when, old → new.</p></div>
   <div class="actions"><a class="btn small outline {{ 'on' if not entity }}" href="{{ url_for('admin.audit') }}">All</a>
     <a class="btn small outline {{ 'on' if entity == 'station' }}" href="{{ url_for('admin.audit', entity='station') }}">Stations</a>
-    <a class="btn small outline {{ 'on' if entity == 'charger' }}" href="{{ url_for('admin.audit', entity='charger') }}">Chargers</a></div></div>
-<div class="card">{% set rows = audit['items'] %}{% include "admin/_audit_table.html" %}
+    <a class="btn small outline {{ 'on' if entity == 'charger' }}" href="{{ url_for('admin.audit', entity='charger') }}">Chargers</a></div></header>
+<div class="block">{% set rows = audit['items'] %}{% include "admin/_audit_table.html" %}
   {{ pagination(audit, 'admin.audit', {'entity': entity}) }}</div>
 {% endblock %}

@@ -1,5 +1,0 @@
-{# The ring of a running charge. It shows how much of the reserved time is used; app.js keeps it moving. #}
-<div class="ring" role="progressbar" aria-label="Reserved time used" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100">
-  <svg viewBox="0 0 200 200" aria-hidden="true"><circle class="track" cx="100" cy="100" r="88"/><circle class="fill" cx="100" cy="100" r="88" pathLength="100" style="--p:{{ progress }}"/></svg>
-  <div class="ring-text"><span class="muted">Energy</span><strong id="energy">{{ estimate|fixed }}</strong><span>kWh</span></div>
-</div>

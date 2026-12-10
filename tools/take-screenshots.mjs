@@ -68,11 +68,13 @@ const chargerId = (code) => admin.page.evaluate(async (wanted) => {
 // ------------------------------------------------------------------ driver
 const visitor = await openWindow();
 await visitor.open("/");
+await visitor.page.waitForTimeout(4000); // the car on the picture is charged
 await visitor.shot("00-start-page");
 
 const driver = await openWindow();
 await driver.open("/login");
 await driver.page.fill("#email", "driver@chargespot.sa");
+await driver.page.waitForTimeout(4000);
 await driver.shot("01-login");
 await driver.login("driver@chargespot.sa", "Driver@123");
 await driver.open("/search?district=Al+Olaya&connector=CCS2&sort=distance");
@@ -83,13 +85,14 @@ const freeCharger = await driver.page.evaluate(async () => {
   return stations[0].chargers[0].id;
 });
 await driver.open(`/reserve?charger_id=${freeCharger}`);
-const inTenMinutes = new Date(Date.now() + (3 * 60 + 10) * 60000).toISOString().slice(0, 16); // Riyadh time
-await driver.page.fill("#start", inTenMinutes);
-await driver.page.selectOption("#duration", "90");
+await driver.press("As soon as possible");
+await driver.page.locator(".lengths label", { hasText: "1½" }).click();
+await driver.page.evaluate(() => scrollTo(0, 0));
 await driver.shot("03-reservation-form");
 await driver.press("Confirm reservation");
 await driver.page.waitForURL("**/reservations/*");
 await driver.shot("04-reservation-confirmation");
+await driver.page.locator("button:enabled", { hasText: "Check in" }).waitFor({ timeout: 180000 }); // opens 15 minutes before the start
 await driver.press("Check in");
 await driver.page.waitForURL("**/sessions/*");
 await driver.page.waitForTimeout(2500);
@@ -103,6 +106,7 @@ await driver.page.locator("label[for=star-5]").click();
 await driver.page.fill("#comment", "Quick check-in and the cable was long enough.");
 await driver.press("Post review");
 await driver.page.waitForTimeout(6500); // the message has gone
+await driver.page.evaluate(() => document.querySelector("#reviews").scrollIntoView({ block: "start" }));
 await driver.shot("27-station-reviews");
 await driver.open("/history?tab=sessions");
 await driver.shot("07-driver-history");
@@ -147,6 +151,9 @@ await admin.press("Create backup now");
 await admin.shot("18-admin-backup");
 
 // ------------------------------------------------------------------ world map
+await driver.open("/map?find=1");
+await driver.page.waitForSelector(".hit");
+await driver.mapShot("30-nearest-charger");
 await driver.open("/map");
 await driver.mapShot("19-driver-world-map");
 await driver.findOnMap("Olaya Towers");
@@ -167,7 +174,7 @@ await admin.page.locator("label.seg", { hasText: "AC + DC" }).click();
 await admin.page.fill("#pf-dc-count", "4");
 await admin.page.fill("#pf-dc-power", "180");
 await admin.mapShot("22-admin-place-point");
-await admin.press("Place charging point");
+await admin.press("Place station");
 await admin.mapShot("23-admin-point-placed");
 await admin.page.locator("[data-act=move]").click();
 await admin.page.waitForTimeout(800);
@@ -185,15 +192,26 @@ await admin.mapShot("26-admin-world-view");
 
 // ------------------------------------------------------------------ phone
 const phone = await openWindow({ width: 390, height: 844 });
-await phone.login("sara@chargespot.sa", "Driver@123");
-await phone.page.waitForTimeout(6500);
 const screens = [];
-for (const path of ["/home", "/map", "/search", "/stations/" + await phone.page.evaluate(async () =>
-  (await (await fetch("/api/map/points")).json()).points.find((p) => p.name.startsWith("Olaya")).id)]) {
-  await phone.open(path);
-  await phone.page.waitForTimeout(path === "/map" ? 4000 : 1300);
+const keep = async (wait = 1300) => {
+  await phone.page.waitForTimeout(wait);
   screens.push((await phone.page.screenshot()).toString("base64"));
-}
+};
+await phone.open("/");
+await keep();
+await phone.login("driver@chargespot.sa", "Driver@123");
+await phone.page.waitForTimeout(6500); // the welcome message has gone
+await phone.open("/map?find=1");
+await phone.page.waitForSelector(".hit");
+await keep(4000);
+await phone.page.getByRole("link", { name: /Reserve bay/ }).click();
+await phone.page.waitForURL("**/reserve*");
+await phone.press("As soon as possible");
+await keep();
+await phone.press("Confirm reservation");
+await phone.page.waitForURL("**/reservations/*");
+await phone.page.waitForTimeout(6500);
+await keep();
 const sheet = await openWindow({ width: 1640, height: 880 });
 await sheet.page.setContent(`<body style="margin:0;display:flex;gap:20px;padding:18px;background:#fff">${screens.map((s) =>
   `<img style="width:386px;border-radius:22px" src="data:image/png;base64,${s}">`).join("")}</body>`);

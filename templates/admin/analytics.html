@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% from "icons.html" import icon %}
-{% from "macros.html" import badge %}
+{% from "macros.html" import charger_badges %}
 {% block title %}Analytics{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Utilization &amp; trends</h1>
-  <p>Utilization window: {{ util.window_start|dt }} – {{ util.window_end|dt }}, {{ util.days }} days = {{ util.days * 24 }} h per charger</p></div></div>
-<div class="grid cols-2">
-  <div class="card">
+<header class="head"><div><h1>Utilization</h1>
+  <p>Utilization window: {{ util.window_start|dt }} – {{ util.window_end|dt }}, {{ util.days }} days = {{ util.days * 24 }} h per charger</p></div></header>
+<div class="duo">
+  <div class="block">
     <h2>Station utilization (last 7 days)</h2>
     <p class="muted">Occupancy = share of time charging (sessions). Utilization = occupied + held by a reservation.</p>
     <div class="table-wrap"><table><thead><tr><th>Station</th><th class="num">Chargers</th><th style="width:38%">Utilization</th><th class="num">Occupancy</th></tr></thead><tbody>
@@ -14,7 +14,7 @@
       <td><div class="meter"><div class="progress"><span style="width:{{ [s.utilization_pct, 100]|min }}%"></span></div><strong>{{ s.utilization_pct }}%</strong></div></td>
       <td class="num">{{ s.occupancy_pct }}%</td></tr>{% endfor %}</tbody></table></div>
   </div>
-  <div class="card">
+  <div class="block">
     <h2>Reservations vs cancellations (last 14 days)</h2>
     <div class="legend"><span><i style="background:var(--series-1)"></i>Reservations made ({{ trends.total_reservations }})</span>
       <span><i style="background:var(--series-2)"></i>Cancellations ({{ trends.total_cancellations }})</span>
@@ -28,7 +28,7 @@
       {% for r in rows %}{% set x0 = pl + slot * loop.index0 + (slot - bw * 3 - 4) / 2 %}
         {% for key, col in [['reservations', 'var(--series-1)'], ['cancellations', 'var(--series-2)'], ['no_shows', 'var(--series-3)']] %}
           {% set bh = ph * r[key] / maxv %}
-          <rect class="bar" style="--i:{{ loop.index0 }}" x="{{ x0 + loop.index0 * (bw + 2) }}" y="{{ pt + ph - bh }}" width="{{ bw }}" height="{{ [bh, 0.5]|max }}" rx="3" fill="{{ col }}" data-tip="{{ r.label }}, {{ key|replace('_', '-') }}: {{ r[key] }}"/>
+          <rect class="bar" style="--i:{{ loop.index0 }}" x="{{ x0 + loop.index0 * (bw + 2) }}" y="{{ pt + ph - bh }}" width="{{ bw }}" height="{{ [bh, 0.5]|max }}" rx="2" fill="{{ col }}" data-tip="{{ r.label }}, {{ key|replace('_', '-') }}: {{ r[key] }}"/>
         {% endfor %}
         {% if loop.index0 % 2 == 0 %}<text class="axis-label" x="{{ x0 + bw * 1.5 }}" y="{{ h - 8 }}" text-anchor="middle">{{ r.label }}</text>{% endif %}
       {% endfor %}
@@ -38,9 +38,9 @@
       {% for r in rows %}<tr><td>{{ r.label }}</td><td class="num">{{ r.reservations }}</td><td class="num">{{ r.cancellations }}</td><td class="num">{{ r.no_shows }}</td></tr>{% endfor %}</tbody></table></div></details>
   </div>
 </div>
-<div class="card"><h2>Charger utilization &amp; occupancy (last 7 days)</h2>
+<div class="block"><h2>Charger utilization &amp; occupancy (last 7 days)</h2>
   <div class="table-wrap"><table><thead><tr><th>Charger</th><th>Station</th><th>Connector</th><th>Current status</th><th class="num">Occupied (h)</th><th class="num">Reserved (h)</th><th class="num">Occupancy</th><th style="width:22%">Utilization</th></tr></thead><tbody>
-  {% for c in util.chargers %}<tr><td><strong>{{ c.code }}</strong></td><td>{{ c.station_name }}</td><td>{{ c.connector_type }}</td><td>{{ badge(c.status) }}</td>
+  {% for c in util.chargers %}<tr><td><strong>{{ c.code }}</strong></td><td>{{ c.station_name }}</td><td>{{ c.connector_type }}</td><td>{{ charger_badges(c) }}</td>
     <td class="num">{{ c.occupied_hours|fixed(1) }}</td><td class="num">{{ c.reserved_hours|fixed(1) }}</td><td class="num">{{ c.occupancy_pct }}%</td>
     <td><div class="meter"><div class="progress"><span style="width:{{ [c.utilization_pct, 100]|min }}%"></span></div>{{ c.utilization_pct }}%</div></td></tr>{% endfor %}</tbody></table></div></div>
 {% endblock %}

@@ -2,46 +2,41 @@
 {% from "macros.html" import csrf, badge %}{% from "icons.html" import icon %}
 {% block title %}Reservation #{{ res.id }}{% endblock %}
 {% block content %}
-{% if res.status == 'Reserved' %}
-<div class="done"><svg class="check" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="m15 27 8 8 15-17"/></svg>
-  <div><h1>Booking confirmed</h1><p>Charger {{ res.code }} at {{ res.station_name }} is held for you.</p></div></div>
-{% else %}
-<div class="page-head"><div><h1>Reservation #{{ res.id }} {{ badge(res.status) }}</h1><p>{{ res.station_name }}, {{ res.address }}</p></div></div>
-{% endif %}
-<div class="grid side">
-  <section class="card ticket">
-    <div class="ticket-time"><div><span class="muted">{{ res.start_time|dt('%A %d %B') }}</span><strong>{{ res.start_time|dt('%H:%M') }}</strong></div>
-      <span class="ticket-line" aria-hidden="true"></span><div><span class="muted">{{ res.duration_min }} minutes</span><strong>{{ res.end_time|dt('%H:%M') }}</strong></div></div>
+{% set held = res.status == 'Reserved' %}
+<article class="pass {{ res.status|slug }}">
+  <div class="bigbay {{ 'mine' if held }}"><span class="post" aria-hidden="true"></span><div><strong>{{ res.code }}</strong><span>{{ res.connector_type }}, {{ res.power_kw|num(0) }} kW</span></div></div>
+  <div class="pass-main">
+    <a class="back" href="{{ url_for('driver.history') }}">{{ icon('arrow-left', 18) }}Bookings</a>
+    {% if held %}<h1>Booking confirmed</h1>{% else %}<h1>Reservation #{{ res.id }}</h1><p>{{ badge(res.status) }}</p>{% endif %}
+    <p class="lead">{{ res.station_name }}, {{ res.address }}</p>
+
+    <p class="times"><strong>{{ res.start_time|dt('%H:%M') }}</strong><span aria-hidden="true"></span><span class="sr-only">to</span><strong>{{ res.end_time|dt('%H:%M') }}</strong><em>{{ res.start_time|dt('%A %d %B') }}, {{ res.duration_min }} minutes</em></p>
+
+    {% if held %}
+    <div class="checkin {{ 'open' if can_check_in }}">
+      {% if can_check_in %}<p><span class="lamp" aria-hidden="true"></span><strong>Check-in is open</strong> until {{ window_close|dt('%H:%M') }}</p>
+      {% elif opens_in %}<p>Check-in opens in <strong data-countdown="{{ opens_in_seconds }}">{{ (opens_in // 60) ~ ' h ' ~ (opens_in % 60) ~ ' min' if opens_in >= 60 else opens_in ~ ' min' }}</strong></p>{% endif %}
+      <form method="post" action="{{ url_for('driver.check_in', reservation_id=res.id) }}">{{ csrf() }}
+        <button class="btn block giant" {{ '' if can_check_in else 'disabled' }} aria-describedby="checkin-help">{{ icon('zap', 22) }}Check in and start charging</button></form>
+      <p class="muted" id="checkin-help">Check in between {{ window_open|dt('%H:%M') }} and {{ window_close|dt('%H:%M') }}. After that the bay opens for other drivers.</p>
+    </div>
+    <div class="actions">
+      <a class="btn outline" href="{{ url_for('driver.station', station_id=res.station_id) }}">Station</a>
+      <a class="btn outline" href="{{ url_for('driver.modify', reservation_id=res.id) }}">Change time</a>
+      <form method="post" action="{{ url_for('driver.cancel', reservation_id=res.id) }}" data-confirm="Cancel this reservation? The bay opens for other drivers." data-yes="Cancel reservation">{{ csrf() }}<button class="btn danger">Cancel</button></form>
+    </div>
+    {% else %}
+    <p>{% if res.status == 'Expired' %}Nobody checked in within 15 minutes of the start time, so the bay was released. You paid nothing.{% elif res.status == 'Cancelled' %}This booking was cancelled. No payment was taken.{% else %}You checked in on {{ res.checked_in_at|dt }}.{% endif %}</p>
+    <div class="actions">{% if session %}<a class="btn" href="{{ url_for('driver.session_view', session_id=session.id) }}">View the charge</a>{% else %}<a class="btn" href="{{ url_for('driver.world_map', find=1) }}">{{ icon('crosshair', 20) }}Find nearest charger</a>{% endif %}</div>
+    {% endif %}
+
     <dl class="kv">
-      <dt>Station</dt><dd>{{ res.station_name }}</dd>
-      <dt>Charger</dt><dd>{{ res.code }}, {{ res.connector_type }} {{ res.current_type }}, {{ res.power_kw|num(0) }} kW</dd>
       <dt>Price</dt><dd>SAR {{ res.price_per_kwh|fixed }} per kWh</dd>
       <dt>Most you would pay</dt><dd>SAR {{ max_cost|fixed }}</dd>
       <dt>Reservation</dt><dd>#{{ res.id }}, booked {{ res.created_at|dt }}</dd>
-      {% if res.checked_in_at %}<dt>Checked in</dt><dd>{{ res.checked_in_at|dt }}</dd>{% endif %}
       {% if res.cancelled_at %}<dt>Cancelled</dt><dd>{{ res.cancelled_at|dt }}</dd>{% endif %}
       {% if res.expired_at %}<dt>Expired</dt><dd>{{ res.expired_at|dt }} (no-show)</dd>{% endif %}
     </dl>
-  </section>
-  <aside class="card">
-    {% if res.status == 'Reserved' %}
-      <h2>Check-in</h2>
-      {% if can_check_in %}<p class="live-tag"><span class="pulse" aria-hidden="true"></span>Open now</p>
-      {% elif opens_in %}<p>Opens in <strong>{{ (opens_in // 60) ~ ' h ' ~ (opens_in % 60) ~ ' min' if opens_in >= 60 else opens_in ~ ' min' }}</strong></p>{% endif %}
-      <p class="muted" id="checkin-help">Check in between {{ window_open|dt('%H:%M') }} and {{ window_close|dt('%H:%M') }} on {{ window_open|dt('%d %B') }}. After that the charger is released for other drivers.</p>
-      <form method="post" action="{{ url_for('driver.check_in', reservation_id=res.id) }}">{{ csrf() }}
-        <button class="btn block large" {{ '' if can_check_in else 'disabled' }} aria-describedby="checkin-help">{{ icon('battery-charging', 20) }}Check in and start charging</button></form>
-      <div class="two">
-        <a class="btn outline" href="{{ url_for('driver.modify', reservation_id=res.id) }}">Change</a>
-        <form method="post" action="{{ url_for('driver.cancel', reservation_id=res.id) }}" data-confirm="Cancel this reservation? The charger is released for other drivers." data-yes="Cancel reservation">{{ csrf() }}<button class="btn danger block">Cancel</button></form>
-      </div>
-    {% else %}
-      {% if res.status == 'Expired' %}<h2>Missed</h2><p>Nobody checked in within 15 minutes of the start time, so the charger was released.</p>
-      {% elif res.status == 'Cancelled' %}<h2>Cancelled</h2><p>No payment was taken.</p>
-      {% else %}<h2>Checked in</h2><p>{{ res.checked_in_at|dt }}</p>{% endif %}
-      {% if session %}<a class="btn block" href="{{ url_for('driver.session_view', session_id=session.id) }}">{{ icon('battery-charging', 18) }}View the charge</a>
-      {% else %}<a class="btn block" href="{{ url_for('driver.search') }}">Find another charger</a>{% endif %}
-    {% endif %}
-  </aside>
-</div>
+  </div>
+</article>
 {% endblock %}

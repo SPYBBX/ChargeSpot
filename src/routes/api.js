@@ -1,8 +1,9 @@
 // JSON API: map points, station and charger lookup, and the address the charger sensors report to (S8).
 import { format } from "../dates.js";
 import * as iot from "../services/iot.js";
+import { getVehicle } from "../services/accounts.js";
 import * as map from "../services/map.js";
-import { search } from "../services/search.js";
+import { nearest, search } from "../services/search.js";
 import * as stations from "../services/stations.js";
 
 const chargerJson = (c) => ({
@@ -55,6 +56,15 @@ export default {
     GET(ctx) {
       const points = map.points(ctx);
       return ctx.json({ count: points.length, points, updated_at: format(ctx.now(), "%H:%M:%S") });
+    },
+  },
+  // POST {"latitude": 24.71, "longitude": 46.67, "connector": "CCS2"}. A position is private, so it is sent in the
+  // body and not in the address. Without "connector" a logged-in driver gets chargers that fit their own car.
+  "api.nearest": {
+    POST(ctx) {
+      const connector = ctx.form.get("connector") ?? (ctx.user && getVehicle(ctx, ctx.user.id)?.connector_type) ?? "";
+      const stations = nearest(ctx, { latitude: ctx.form.get("latitude"), longitude: ctx.form.get("longitude"), connector });
+      return ctx.json({ count: stations.length, connector, stations });
     },
   },
   "api.health": { GET: (ctx) => ctx.json({ app: "ChargeSpot", status: "ok" }) },

@@ -1,18 +1,12 @@
 {% extends "base.html" %}
 {% from "macros.html" import csrf %}{% from "icons.html" import icon %}
-{% block title %}Profile{% endblock %}
+{% block title %}Account{% endblock %}
 {% block content %}
 {% set section = form.get('section') %}
-<div class="page-head"><div><h1>Profile</h1><p>{{ current_user.email }}, member since {{ current_user.created_at|dt('%B %Y') }}</p></div></div>
-<div class="grid cols-2">
-  <form class="card" method="post" novalidate>{{ csrf() }}<input type="hidden" name="section" value="account">
-    <h2>Account</h2>
-    <div class="field"><label for="name">Full name</label><input id="name" name="name" type="text" autocomplete="name" value="{{ form.get('name') if section == 'account' else current_user.name }}" required{{ invalid('name') }}>{{ field_error('name') }}</div>
-    <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" autocomplete="tel" value="{{ form.get('phone') if section == 'account' else (current_user.phone or '') }}"{{ invalid('phone') }}>{{ field_error('phone') }}</div>
-    <button class="btn">Save account</button>
-  </form>
-  <form class="card" method="post" novalidate>{{ csrf() }}<input type="hidden" name="section" value="vehicle">
-    <h2>My car</h2>
+<header class="head"><div><h1>Account</h1><p class="lead">{{ current_user.email }}, member since {{ current_user.created_at|dt('%B %Y') }}</p></div></header>
+<div class="settings">
+  <form class="set" method="post" novalidate>{{ csrf() }}<input type="hidden" name="section" value="vehicle">
+    <div class="set-side"><h2>My car</h2>{% if vehicle %}<p class="plate" aria-label="Plate number {{ vehicle.plate_number }}"><span>KSA</span><strong>{{ vehicle.plate_number }}</strong></p>{% endif %}<p class="muted">The connector decides which bays fit your car.</p></div><div class="set-main">
     <div class="form-row">
       <div class="field"><label for="plate_number">Plate number</label>
         <input id="plate_number" name="plate_number" type="text" value="{{ form.get('plate_number') if section == 'vehicle' else (vehicle.plate_number if vehicle else '') }}" placeholder="ABC 1234" required{{ invalid('plate_number') }}>
@@ -24,10 +18,10 @@
     <div class="field"><label for="battery_kwh">Battery capacity (kWh)</label>
       <input id="battery_kwh" name="battery_kwh" type="number" min="10" max="200" step="0.1" value="{{ form.get('battery_kwh') if section == 'vehicle' else (vehicle.battery_kwh if vehicle else '') }}" required{{ invalid('battery_kwh') }}>
       <div class="hint">Between 10 and 200 kWh.</div>{{ field_error('battery_kwh') }}</div>
-    <button class="btn">Save vehicle</button>
+    <button class="btn">Save car</button></div>
   </form>
-  <div class="card">
-    <h2>Payment card</h2>
+  <div class="set">
+    <div class="set-side"><h2>Payment card</h2><p class="muted">Every charge is paid with this card when you stop.</p></div><div class="set-main">
     {% if card %}
       <div class="bank-card">
         <div><strong>•••• •••• •••• {{ card.last4 }}</strong><small>{{ card.card_holder }}, expires {{ card.expiry }}</small></div>
@@ -44,15 +38,22 @@
       <div class="notice warn">{{ icon('alert', 18) }}<div><strong>Demo payments: do not enter a real card.</strong> Use 4242 4242 4242 4242 with any future expiry. A number ending in 0000 is always declined. Only the last 4 digits are stored.</div></div>
       <button class="btn">Save card</button>
     </form>
-  </div>
-  <form class="card" method="post" novalidate>{{ csrf() }}<input type="hidden" name="section" value="password">
-    <h2>Password</h2>
+  </div></div>
+  <form class="set" method="post" novalidate>{{ csrf() }}<input type="hidden" name="section" value="account">
+    <div class="set-side"><h2>Name and phone</h2></div><div class="set-main">
+    <div class="field"><label for="name">Full name</label><input id="name" name="name" type="text" autocomplete="name" value="{{ form.get('name') if section == 'account' else current_user.name }}" required{{ invalid('name') }}>{{ field_error('name') }}</div>
+    <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" autocomplete="tel" value="{{ form.get('phone') if section == 'account' else (current_user.phone or '') }}"{{ invalid('phone') }}>{{ field_error('phone') }}</div>
+    <button class="btn">Save name and phone</button></div>
+  </form>
+  <form class="set" method="post" novalidate>{{ csrf() }}<input type="hidden" name="section" value="password">
+    <div class="set-side"><h2>Password</h2></div><div class="set-main">
     <div class="field"><label for="current">Current password</label><input id="current" name="current" type="password" autocomplete="current-password"{{ invalid('current') }}>{{ field_error('current') }}</div>
     <div class="form-row">
       <div class="field"><label for="new">New password</label><input id="new" name="new" type="password" autocomplete="new-password"{{ invalid('new') }}>{{ field_error('new') }}</div>
       <div class="field"><label for="confirm">Confirm</label><input id="confirm" name="confirm" type="password" autocomplete="new-password"{{ invalid('confirm') }}>{{ field_error('confirm') }}</div>
     </div>
-    <button class="btn outline">Change password</button>
+    <button class="btn outline">Change password</button></div>
   </form>
+  <div class="set phone-only"><div class="set-side"><h2>Log out</h2></div><div class="set-main"><form method="post" action="{{ url_for('auth.logout') }}">{{ csrf() }}<button class="btn outline block">{{ icon('log-out', 20) }}Log out</button></form></div></div>
 </div>
 {% endblock %}

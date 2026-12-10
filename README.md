@@ -5,7 +5,7 @@ ChargeSpot is a website that puts electric-vehicle charging points on a **world 
 
 | Who | What they can do |
 |-----|------------------|
-| **Visitors** | Open the world map, see every charging point (AC, DC or AC + DC) with live availability, and press **Navigate with Google Maps** to get directions to its exact coordinates. |
+| **Visitors** | Press **Find nearest charger** to get the closest free charger, or look around on the world map, where every charging point (AC, DC or AC + DC) shows how many chargers are free. Press **Navigate with Google Maps** for directions to its exact coordinates. |
 | **Drivers** | Also reserve a charger for a time window, check in, charge and pay per kWh, see their history and notifications, and **rate and review** the stations they reserved. |
 | **Administrators** | **Click anywhere on the map to place a charging point**, drag it, edit its chargers or remove it. They also have the dashboard, flagged chargers, analytics, reports, reviews, users, audit history, sensor feed and backup. |
 
@@ -27,9 +27,10 @@ Payments are simulated. **Do not enter a real card.** Use 4242 4242 4242 4242 wi
 
 ### A short demo
 
-1. Log in as the administrator, open **Map**, click a spot, fill in the name, choose AC or DC and press **Place charging point**.
+1. Log in as the administrator, open **Map**, click a spot, fill in the name, choose AC or DC and press **Place station**.
 2. In another browser window open the map as a visitor. The new point is there: click it and press **Navigate with Google Maps**.
-3. Log in as the driver, open **Search** and press **Reserve**. Choose a start time 10 minutes from now.
+3. Log in as the driver and press **Nearest**. The website shows the closest free charger that fits the car. Press
+   **Reserve bay**, then **As soon as possible** and **Confirm reservation**.
 4. Press **Check in and start charging**, type a meter reading (for example 38.6) and press **Stop charging and pay**.
 5. Press **How was this station?**, choose the stars and write a comment. The review is on the station page for everyone.
 6. Back as the administrator, look at the dashboard, the reports, the reviews and the audit history.
@@ -52,7 +53,7 @@ and about 3 weeks of bookings.
 
 | Command | What it does |
 |---------|--------------|
-| `npm test` | runs the 87 test cases |
+| `npm test` | runs the 91 test cases |
 | `npm run iot` | simulated charger sensors: sends a status report every 5 seconds |
 | `npm run iot -- --url https://ADDRESS` | the same, for the website on Cloudflare |
 | `npm run deploy` | publishes the website to Cloudflare |
@@ -94,7 +95,7 @@ src/services/         business rules
   accounts.js         login, roles, profile and vehicle        S1 S2 S3 S21 S25
   stations.js         stations, chargers, status, audit        S4-S7 S17 S22
   map.js              points on the map, Google Maps links     S4 S9
-  search.js           search and filters                       S9
+  search.js           search, filters, nearest charger         S9
   reviews.js          ratings and comments, moderation         extra feature
   reservations.js     booking, hold, no-show, cancel           S10-S12
   sessions.js         check-in, energy and cost                S13 S16
@@ -107,7 +108,7 @@ src/integrations/     payment gateway (simulated) and districts with distances
 src/db.js, schema.js  data layer: SQLite
 src/app.js            one request: login, role, form token, errors
 src/worker.js         start on Cloudflare
-test/                 the 87 test cases
+test/                 the 91 test cases
 tools/                page builder, sensor simulator, screenshots, test results
 ```
 
@@ -125,6 +126,8 @@ Which backlog item is where, with its tests: [docs/feature-coverage.md](docs/fea
 - A charger or station with bookings is archived instead of deleted, so the reports stay correct.
 - A driver can review a station after a reservation there that was not cancelled or missed: 1 to 5 stars and a comment of
   up to 500 characters, one review per station. Reviews show a short name like "Ahmed A.". The administrator can hide a review.
+- The nearest charger is the closest station with a free charger that fits the car: the driver's own connector, or the one
+  a visitor picks. At that station the fastest charger is offered, then the cheapest.
 - A sensor can never set a charger to Available while it is reserved or in use.
 - AC chargers: 3.7–43 kW, Type 2 or GB/T. DC chargers: 20–400 kW, CCS2, CHAdeMO or GB/T.
 
@@ -137,6 +140,7 @@ Which backlog item is where, with its tests: [docs/feature-coverage.md](docs/fea
 - Every form has a hidden token, so another website cannot send it in your name.
 - All input is checked on the server and all database queries use parameters.
 - Only the last 4 digits of a card are stored.
+- The browser asks before it gives a position. The position is used for one search and is not saved.
 
 ### JSON API
 
@@ -144,6 +148,7 @@ Which backlog item is where, with its tests: [docs/feature-coverage.md](docs/fea
 |---------|---------------|
 | `GET /api/map/points` | every charging point with its coordinates, chargers, rating and Google Maps link |
 | `GET /api/stations?connector=CCS2&available=1&district=Al+Olaya&max_price=1.2&sort=price` | search (sort: distance, price or rating) |
+| `POST /api/nearest` with `{"latitude": 24.71, "longitude": 46.67, "connector": "CCS2"}` | the three nearest stations with a free charger (connector is optional) |
 | `GET /api/chargers`, `GET /api/chargers/ID` | chargers and their status |
 | `POST /api/iot/status` with `{"charger_id": 7, "status": "Occupied", "api_key": "..."}` | status report from a sensor |
 
@@ -161,5 +166,5 @@ Version 1 was written in Python (Flask) and came as two Windows apps. It is stil
 ## Credits
 
 Street map © OpenStreetMap contributors. Satellite images: Esri. Country borders: Natural Earth (world-atlas, ISC). Cities:
-GeoNames (CC BY 4.0). Leaflet (BSD-2), Leaflet.markercluster (MIT), Nunjucks (BSD-2), Lucide icons (ISC), Manrope font
+GeoNames (CC BY 4.0). Leaflet (BSD-2), Leaflet.markercluster (MIT), Nunjucks (BSD-2), Lucide icons (ISC), Archivo font
 (SIL OFL). ChargeSpot itself: [MIT](LICENSE).

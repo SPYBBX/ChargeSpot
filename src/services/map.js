@@ -34,8 +34,8 @@ const unique = (values) => [...new Set(values)].sort();
 /** Every active station as a map point. Only administrators get the maintenance details. */
 export function points(app, { admin = false } = {}) {
   const byStation = Map.groupBy(
-    app.db.all(`SELECT c.* FROM chargers c JOIN stations s ON s.id = c.station_id
-                WHERE s.is_active = 1 AND c.archived = 0 ORDER BY c.code`),
+    stations.withBookings(app, app.db.all(`SELECT c.* FROM chargers c JOIN stations s ON s.id = c.station_id
+                WHERE s.is_active = 1 AND c.archived = 0 ORDER BY c.code`)),
     (c) => c.station_id);
   const reviews = ratings(app);
   return app.db.all("SELECT * FROM stations WHERE is_active = 1 ORDER BY name").map((s) => {
@@ -60,7 +60,7 @@ export function points(app, { admin = false } = {}) {
       chargers: chargers.map((c) => ({
         id: c.id, code: c.code, current_type: c.current_type, connector_type: c.connector_type,
         power_kw: c.power_kw, price_per_kwh: c.price_per_kwh,
-        status: c.flagged ? "Out of Service" : c.status,
+        status: c.flagged ? "Out of Service" : c.status, booked_from: c.booked_from,
         ...(admin && { flagged: Boolean(c.flagged), flag_reason: c.flag_reason }),
       })),
     };
@@ -111,7 +111,7 @@ export function placePoint(app, form, actorId) {
   const data = stations.validateStation(form);
   const groups = [chargerGroup(form, "AC"), chargerGroup(form, "DC")].filter(Boolean);
   if (!groups.length) {
-    throw new ServiceError("Add at least one AC or DC charger to this charging point.", { field: "ac_count" });
+    throw new ServiceError("Add at least one AC or DC charger to this station.", { field: "ac_count" });
   }
   return app.db.transaction(() => {
     const id = stations.insertStation(app, data);
@@ -134,7 +134,7 @@ export function placePoint(app, form, actorId) {
 /** Moves a point to a new exact position (the administrator dragged its pin). */
 export function movePoint(app, id, lat, lng, actorId) {
   const station = stations.getStation(app, id);
-  if (!station.is_active) throw new ServiceError("This charging point has been removed.", { code: 404 });
+  if (!station.is_active) throw new ServiceError("This station has been removed.", { code: 404 });
   const position = { latitude: v.latitude(lat), longitude: v.longitude(lng) };
   app.db.transaction(() => {
     for (const [field, value] of Object.entries(position)) {

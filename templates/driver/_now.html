@@ -1,0 +1,16 @@
+{# What matters to this driver at the moment: the running charge, the next booking, a missing car or card, a review. #}
+{% from "macros.html" import csrf %}
+{% if current_user %}
+{% set next = upcoming[0] %}
+{% if active %}
+<a class="now live" href="{{ url_for('driver.session_view', session_id=active.id) }}"><span class="now-main"><small><span class="lamp" aria-hidden="true"></span>Charging since {{ active.start_time|dt('%H:%M') }}</small><strong>{{ active.station_name }}</strong><span>Bay {{ active.code }}</span></span>{{ icon('chevron-right', 22) }}</a>
+{% elif next %}
+<div class="now"><a class="now-main" href="{{ url_for('driver.reservation', reservation_id=next.id) }}"><small>Your next charge, {{ next.start_time|dt('%a %d %b') }}</small><strong>{{ next.start_time|dt('%H:%M') }} at {{ next.station_name }}</strong><span>Bay {{ next.code }}, {{ next.duration_min }} minutes</span></a>
+  {% if next.can_check_in %}<form method="post" action="{{ url_for('driver.check_in', reservation_id=next.id) }}">{{ csrf() }}<button class="btn small">Check in</button></form>{% else %}{{ icon('chevron-right', 22) }}{% endif %}</div>
+{% endif %}
+{% if not vehicle or not card %}
+<a class="now warn" href="{{ url_for('driver.profile') }}"><span class="now-main"><strong>{% if not vehicle %}Add your car{% endif %}{% if not vehicle and not card %} and {% endif %}{% if not card %}{{ 'Save' if vehicle else 'save' }} a card{% endif %}</strong><span>You need {{ 'both' if not vehicle and not card else 'this' }} to reserve and pay.</span></span>{{ icon('chevron-right', 22) }}</a>
+{% elif to_review %}
+<a class="now ask" href="{{ url_for('driver.station', station_id=to_review.id) }}#reviews"><span class="now-main"><strong>How was {{ to_review.name }}?</strong><span>You charged there on {{ to_review.start_time|dt('%d %B') }}.</span></span><span class="ask-stars" aria-hidden="true">{% for i in range(5) %}{{ icon('star', 16) }}{% endfor %}</span></a>
+{% endif %}
+{% endif %}

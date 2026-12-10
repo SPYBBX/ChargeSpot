@@ -7,12 +7,26 @@
 {%- endmacro %}
 
 {% macro charger_badges(c) -%}
-{{ badge(c.status) }}{% if c.flagged %} <span class="badge flagged" title="{{ c.flag_reason }}">{{ status_icon('Flagged') }}Flagged</span>{% endif %}
+{% if c.flagged %}<span class="badge flagged" title="{{ c.flag_reason }}">{{ status_icon('Flagged') }}Flagged</span>{% else %}{{ badge(c.status) }}{% endif %}
 {%- endmacro %}
 
-{# One battery cell for every charger. Free chargers are lit. #}
-{% macro cells(chargers, free, cls='') -%}
-<span class="cells {{ cls }}" role="img" aria-label="{{ free }} of {{ chargers|length }} chargers free">{% for c in chargers %}<i class="{{ 'out-of-service' if c.flagged else c.status|slug }}" style="--i:{{ loop.index0 }}"></i>{% endfor %}</span>
+{# One parking bay with its charger, seen from above: green paint = free, a car = charging, hatching = out of service.
+   href makes the bay a link. fits = false when the connector is not the one of the driver's car. #}
+{% macro bay_inside(c, state, fits=true, words=none) -%}
+<span class="post" aria-hidden="true"></span>
+<span class="ground" aria-hidden="true">{% if state == 'occupied' %}<svg class="car"><use href="#car"/></svg>{% elif state == 'available' %}{{ icon('zap', 30, None, 'full') }}{% elif state == 'reserved' %}{{ icon('clock', 28) }}{% else %}{{ icon('ban', 28) }}{% endif %}</span>
+<span class="bay-text"><strong>{{ c.code }}</strong><span>{{ c.connector_type }}</span><span>{{ c.power_kw|num(0) }} kW</span><span>SAR {{ c.price_per_kwh|fixed }}</span>
+<em>{{ words or {'available': 'Free' if fits else 'Other plug', 'reserved': 'Reserved', 'occupied': 'In use'}[state] or 'Out of service' }}</em>{% if state == 'reserved' and c.booked_from %}<span>{{ c.booked_from }}</span>{% endif %}</span>
+{%- endmacro %}
+
+{% macro bay(c, href=None, fits=true, label='', words=none) -%}
+{% set state = 'out-of-service' if c.flagged else c.status|slug %}
+<li class="bay {{ state }} {{ '' if fits else 'nofit' }}" data-charger="{{ c.id }}">{% if href %}<a class="bay-in" href="{{ href }}">{% if label %}<span class="sr-only">{{ label }} </span>{% endif %}{{ bay_inside(c, state, fits, words) }}</a>{% else %}<span class="bay-in">{{ bay_inside(c, state, fits, words) }}</span>{% endif %}</li>
+{%- endmacro %}
+
+{# The same bays as a small row for lists #}
+{% macro strip(chargers, free) -%}
+<span class="strip" role="img" aria-label="{{ free }} of {{ chargers|length }} chargers free">{% for c in chargers %}<i class="{{ 'out-of-service' if c.flagged else c.status|slug }}"></i>{% endfor %}</span>
 {%- endmacro %}
 
 {# 4.6 -> five stars of which 4.6 are filled #}
@@ -52,7 +66,7 @@
   {% endfor %}
   {% for r in rows %}{% set bh = plot_h * r.value / maxv %}{% set bw = [slot * 0.62, 46]|min %}
     {% set x = pad_l + slot * loop.index0 + (slot - bw) / 2 %}
-    <rect class="bar" style="--i:{{ loop.index0 }}" x="{{ x }}" y="{{ pad_t + plot_h - bh }}" width="{{ bw }}" height="{{ [bh, 0.5]|max }}" rx="4" fill="{{ color }}"
+    <rect class="bar" style="--i:{{ loop.index0 }}" x="{{ x }}" y="{{ pad_t + plot_h - bh }}" width="{{ bw }}" height="{{ [bh, 0.5]|max }}" rx="2" fill="{{ color }}"
           data-tip="{{ r.label }}: {{ unit }}{{ r.value|fixed }}"><title>{{ r.label }}: {{ unit }}{{ r.value|fixed }}</title></rect>
     <text class="axis-label" x="{{ x + bw / 2 }}" y="{{ height - 9 }}" text-anchor="middle">{{ r.label }}</text>
     {% if loop.last %}<text class="value-label" x="{{ x + bw / 2 }}" y="{{ pad_t + plot_h - bh - 5 }}" text-anchor="middle">{{ r.value|fixed(0) }}</text>{% endif %}

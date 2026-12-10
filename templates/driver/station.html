@@ -1,31 +1,28 @@
 {% extends "base.html" %}
-{% from "macros.html" import badge, cells %}{% from "icons.html" import icon %}
+{% from "macros.html" import bay %}{% from "icons.html" import icon %}
 {% block title %}{{ st.name }}{% endblock %}
 {% block content %}
-<div class="page-head station-head">
-  <div><h1>{{ st.name }}</h1><p>{{ st.address }}, {{ st.district }}</p>
-    <div class="meta-line">{% if summary.count %}<a class="rating" href="#reviews">{{ icon('star', 16, None, 'full') }}<strong>{{ summary.rating|fixed(1) }}</strong> ({{ summary.count }} review{{ '' if summary.count == 1 else 's' }})</a>{% else %}<span class="muted">No reviews yet</span>{% endif %}
-      <span class="coords-line">{{ icon('map-pin', 16) }}<code>{{ coords }}</code></span></div></div>
-  <div class="actions">
-    <a class="btn" href="{{ navigate_url }}" target="_blank" rel="noopener">{{ icon('navigation', 18) }}Navigate with Google Maps</a>
-    <a class="btn outline" href="{{ url_for('driver.world_map', focus=st.id) }}">{{ icon('map', 18) }}Show on map</a>
-  </div>
-</div>
-<section class="card station-card flat" aria-label="Chargers">
-  <div class="head"><h2>{{ free }} of {{ chargers|length }} chargers free</h2>{{ cells(chargers, free, 'wide') }}</div>
-  {% for c in chargers %}
-  <div class="charger-row">
-    <div class="code">{{ c.code }}</div>
-    <div>{{ c.connector_type }} <span class="muted">{{ c.current_type }}, {{ c.power_kw|num(0) }} kW</span></div>
-    <div class="price">SAR {{ c.price_per_kwh|fixed }}<small>/kWh</small></div>
-    <div>{{ badge('Out of Service' if c.flagged else c.status) }}</div>
-    <div class="go">
-      {% if c.flagged or c.status == 'Out of Service' %}
-      {% elif vehicle and c.connector_type != vehicle.connector_type %}<span class="incompatible">{{ icon('ban', 14) }}Not for your car</span>
-      {% else %}<a class="btn small {{ '' if c.status == 'Available' else 'outline' }}" href="{{ url_for('driver.reserve', charger_id=c.id) }}" aria-label="Reserve charger {{ c.code }}">Reserve</a>{% endif %}
-    </div>
-  </div>
-  {% else %}<p class="empty">This station has no chargers yet.</p>{% endfor %}
-</section>
-{% include "driver/_reviews.html" %}
+<article class="split station">
+  <header class="split-side">
+    <a class="back" href="{{ url_for('driver.world_map', focus=st.id) }}">{{ icon('arrow-left', 18) }}Show on map</a>
+    <h1>{{ st.name }}</h1>
+    <p class="lead">{{ st|place }}</p>
+    <p>{% if summary.count %}<a class="rating" href="#reviews">{{ icon('star', 18, None, 'full') }}<strong>{{ summary.rating|fixed(1) }}</strong> from {{ summary.count }} review{{ '' if summary.count == 1 else 's' }}</a>{% else %}<span class="muted">No reviews yet</span>{% endif %}</p>
+    <a class="btn outline block" href="{{ navigate_url }}" target="_blank" rel="noopener">{{ icon('navigation', 20) }}Navigate with Google Maps</a>
+    <p class="exact">{{ icon('map-pin', 16) }}<code>{{ coords }}</code></p>
+  </header>
+  <section class="split-main" aria-labelledby="bays-title">
+    <div class="lot-head"><h2 id="bays-title">{{ free }} of {{ chargers|length }} bays free</h2><p class="muted">{{ 'Choose a bay to reserve it.' if chargers|length }}</p></div>
+    {% if chargers|length %}<ul class="lot">
+      {% for c in chargers %}
+      {% set fits = not vehicle or c.connector_type == vehicle.connector_type %}
+      {% set open = fits and not c.flagged and c.status != 'Out of Service' %}
+      {{ bay(c, url_for('driver.reserve', charger_id=c.id) if open else None, fits, 'Reserve') }}
+      {% endfor %}
+    </ul>
+    {% if vehicle %}<p class="lot-note">Your car uses {{ vehicle.connector_type }}. A bay that is reserved or in use can still be booked for later.</p>{% endif %}
+    {% else %}<p class="empty">This station has no chargers yet.</p>{% endif %}
+    {% include "driver/_reviews.html" %}
+  </section>
+</article>
 {% endblock %}

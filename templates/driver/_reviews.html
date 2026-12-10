@@ -1,44 +1,40 @@
 {# Reviews on the station page: the average, the driver's own review form and what other drivers say. #}
 {% from "macros.html" import csrf, pagination, stars %}{% from "icons.html" import icon %}
 <section class="reviews" id="reviews" aria-labelledby="reviews-title">
-  <h2 id="reviews-title">Reviews</h2>
-  <div class="grid review-grid">
-    <div class="stack">
-      <div class="card score">
-        {% if summary.count %}
-        <div class="score-top"><strong>{{ summary.rating|fixed(1) }}</strong><div>{{ stars(summary.rating, 20) }}<span class="muted">{{ summary.count }} review{{ '' if summary.count == 1 else 's' }}</span></div></div>
-        <ul class="dist">{% for row in summary.stars %}<li><span>{{ row.stars }}</span><span class="bar"><i style="width:{{ 100 * row.count / summary.count }}%"></i></span><span class="muted">{{ row.count }}</span></li>{% endfor %}</ul>
-        {% else %}<p class="empty">No reviews yet.{% if can_review %} Be the first to write one.{% endif %}</p>{% endif %}
-      </div>
-      {% if not current_user %}
-      <div class="card"><p>Reserved here before?</p><a class="btn outline block" href="{{ url_for('auth.login', next=url_for('driver.station', station_id=st.id)) }}">Log in to write a review</a></div>
-      {% elif not can_review %}
-      <div class="notice">{{ icon('info', 18) }}<div>You can review this station after you reserve a charger here.</div></div>
-      {% else %}
-      {% set chosen = form.get('rating') or (own.rating if own else '') %}
-      <form class="card review-form" method="post" action="{{ url_for('driver.review', station_id=st.id) }}" novalidate>
-        {{ csrf() }}
-        <h3>{{ 'Your review' if own else 'Write a review' }}</h3>
-        {% if own and own.is_hidden %}<div class="notice warn">{{ icon('eye-off', 18) }}<div>The administrator has hidden this review.</div></div>{% endif %}
-        <fieldset class="star-input"{{ invalid('rating') }}><legend class="sr-only">Rating</legend>
-          {% for n in [5, 4, 3, 2, 1] %}<input type="radio" id="star-{{ n }}" name="rating" value="{{ n }}" {{ 'checked' if chosen|string == n|string }}><label for="star-{{ n }}" title="{{ n }} star{{ '' if n == 1 else 's' }}">{{ icon('star', 30) }}<span class="sr-only">{{ n }} star{{ '' if n == 1 else 's' }}</span></label>{% endfor %}
-        </fieldset>{{ field_error('rating') }}
-        <div class="field"><label for="comment">Comment (optional)</label>
-          <textarea id="comment" name="comment" rows="4" maxlength="{{ max_comment }}" data-counter="comment-left" placeholder="Was it easy to find? Did the charger work well?"{{ invalid('comment') }}>{{ form.get('comment') or (own.comment if own else '') }}</textarea>
-          <div class="hint" id="comment-left"></div>{{ field_error('comment') }}</div>
-        <button class="btn block">{{ 'Save changes' if own else 'Post review' }}</button>
-      </form>
-      {% if own and not own.is_hidden %}<form method="post" action="{{ url_for('driver.review_delete', station_id=st.id) }}" data-confirm="Delete your review of this station?" data-yes="Delete review">{{ csrf() }}<button class="btn ghost small">{{ icon('trash', 16) }}Delete my review</button></form>{% endif %}
-      {% endif %}
-    </div>
-    <div>
-      <ul class="review-list">
-      {% for r in reviews['items'] %}
-        <li><div class="review-head"><span class="avatar" aria-hidden="true">{{ r.author[0] }}</span><div><strong>{{ r.author }}</strong>{% if own and own.id == r.id %}<span class="new">You</span>{% endif %}<small class="muted">{{ r.updated_at|dt('%d %B %Y') }}{{ ', edited' if r.updated_at != r.created_at }}</small></div>{{ stars(r.rating, 16) }}</div>
-          {% if r.comment %}<p>{{ r.comment }}</p>{% endif %}</li>
-      {% endfor %}
-      </ul>
-      {{ pagination(reviews, 'driver.station', {'station_id': st.id}, '#reviews') }}
-    </div>
+  <h2 id="reviews-title">What drivers say</h2>
+  {% if summary.count %}
+  <div class="score"><p><strong>{{ summary.rating|fixed(1) }}</strong>{{ stars(summary.rating, 20) }}</p>
+    <ul class="dist">{% for row in summary.stars %}<li><span>{{ row.stars }}</span><span class="bar"><i style="width:{{ 100 * row.count / summary.count }}%"></i></span><span class="muted">{{ row.count }}</span></li>{% endfor %}</ul></div>
+  {% else %}<p class="muted">No reviews yet.{% if can_review %} Yours would be the first.{% endif %}</p>{% endif %}
+
+  {% if not current_user %}
+  <p class="ask-login">Reserved here before? <a href="{{ url_for('auth.login', next=url_for('driver.station', station_id=st.id)) }}">Log in to write a review</a></p>
+  {% elif not can_review %}
+  <p class="ask-login">You can review this station after you reserve a charger here.</p>
+  {% else %}
+  {% set chosen = form.get('rating') or (own.rating if own else '') %}
+  <div class="write">
+    <form class="review-form" method="post" action="{{ url_for('driver.review', station_id=st.id) }}" novalidate>
+      {{ csrf() }}
+      <h3>{{ 'Your review' if own else 'How was it?' }}</h3>
+      {% if own and own.is_hidden %}<div class="notice warn">{{ icon('eye-off', 18) }}<div>The administrator has hidden this review.</div></div>{% endif %}
+      <fieldset class="star-input"{{ invalid('rating') }}><legend class="sr-only">Rating</legend>
+        {% for n in [5, 4, 3, 2, 1] %}<input type="radio" id="star-{{ n }}" name="rating" value="{{ n }}" {{ 'checked' if chosen|string == n|string }}><label for="star-{{ n }}" title="{{ n }} star{{ '' if n == 1 else 's' }}">{{ icon('star', 34) }}<span class="sr-only">{{ n }} star{{ '' if n == 1 else 's' }}</span></label>{% endfor %}
+      </fieldset>{{ field_error('rating') }}
+      <div class="field"><label for="comment">Comment (optional)</label>
+        <textarea id="comment" name="comment" rows="3" maxlength="{{ max_comment }}" data-counter="comment-left" placeholder="Was it easy to find? Did the charger work well?"{{ invalid('comment') }}>{{ form.get('comment') or (own.comment if own else '') }}</textarea>
+        <div class="hint" id="comment-left"></div>{{ field_error('comment') }}</div>
+      <button class="btn">{{ 'Save changes' if own else 'Post review' }}</button>
+    </form>
+    {% if own and not own.is_hidden %}<form method="post" action="{{ url_for('driver.review_delete', station_id=st.id) }}" data-confirm="Delete your review of this station?" data-yes="Delete review">{{ csrf() }}<button class="btn ghost small">{{ icon('trash', 16) }}Delete my review</button></form>{% endif %}
   </div>
+  {% endif %}
+
+  <ul class="review-list">
+  {% for r in reviews['items'] %}
+    <li><div class="review-head">{{ stars(r.rating, 16) }}<strong>{{ r.author }}</strong>{% if own and own.id == r.id %}<span class="new">You</span>{% endif %}<small>{{ r.updated_at|dt('%d %B %Y') }}{{ ', edited' if r.updated_at != r.created_at }}</small></div>
+      {% if r.comment %}<p>{{ r.comment }}</p>{% endif %}</li>
+  {% endfor %}
+  </ul>
+  {{ pagination(reviews, 'driver.station', {'station_id': st.id}, '#reviews') }}
 </section>

@@ -33,6 +33,7 @@ Services are in `src/services/`, pages in `templates/`.
 | S26 | Scalability | Partially implemented | `src/db.js` (pages of long lists), indexes in `src/schema.js` | – | TC22 |
 | S27 | Data validation | Implemented | `src/validation.js` | every form | TC03, TC10, TC16, TC17, TC34, TC36, TC48, TC49, TC51, TC55, TC70 |
 | S28 | Backup and recovery | Implemented | `backups.js` | `admin/backup` | TC62, TC63, TC65 |
+| – | Nearest free charger (extra, not in the backlog) | Implemented | `search.js` | `driver/map`, `POST /api/nearest` | TC88–TC91 |
 | – | Station reviews (extra, not in the backlog) | Implemented | `reviews.js` | `driver/station`, `admin/reviews` | TC82–TC87 |
 
 27 items are implemented (S8 and S15 use simulated outside systems, as planned) and 1 is partly implemented. S26 is partly

@@ -2,10 +2,10 @@
 {% from "icons.html" import icon %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
-<div class="center-page">
-  <p class="error-code">{{ code }}</p>
+<div class="lost">
+  <div class="bigbay closed" aria-hidden="true"><span class="post"></span><div><strong>{{ code }}</strong></div></div><div>
   <h1>{{ title }}</h1>
-  <p class="muted">{{ message }}</p>
-  <a class="btn" href="{{ url_for('auth.index') }}">{{ icon('arrow-left', 18) }}Back to ChargeSpot</a>
+  <p class="lead">{{ message }}</p>
+  <a class="btn" href="{{ url_for('auth.index') }}">Back to ChargeSpot</a></div>
 </div>
 {% endblock %}

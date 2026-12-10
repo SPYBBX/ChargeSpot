@@ -781,5 +781,41 @@
     "expected_result": "Average 3.5; stations are listed 4.0, 3.5, then those without reviews",
     "status": "Pass",
     "test_file": "test/reviews.test.js"
+  },
+  {
+    "id": "TC88",
+    "use_case": "Nearest Charger (S4, S9)",
+    "title": "Nearest free charger that fits the car",
+    "steps_input": "Position at Olaya Towers; ask as a CCS2 driver, a Type 2 driver and a visitor",
+    "expected_result": "OT-01 for CCS2, OT-03 for Type 2, all types for the visitor; nearest station first, with the Google Maps link",
+    "status": "Pass",
+    "test_file": "test/nearest.test.js"
+  },
+  {
+    "id": "TC89",
+    "use_case": "Nearest Charger (S4, S9)",
+    "title": "Chargers that cannot be used are skipped",
+    "steps_input": "Reserve OT-01, flag OT-02, then set the next charger to Occupied",
+    "expected_result": "OT-02, then the next station, then another charger",
+    "status": "Pass",
+    "test_file": "test/nearest.test.js"
+  },
+  {
+    "id": "TC90",
+    "use_case": "Nearest Charger (S4, S9)",
+    "title": "No free charger or a wrong position",
+    "steps_input": "No position, latitude 95, longitude \"east\", connector \"USB\", then all CHAdeMO chargers busy",
+    "expected_result": "Error 400 with the reason; 404 \"No free CHAdeMO charger right now\"; the position is never accepted in the address",
+    "status": "Pass",
+    "test_file": "test/nearest.test.js"
+  },
+  {
+    "id": "TC91",
+    "use_case": "Nearest Charger (S4, S9)",
+    "title": "Booked times on the reservation page",
+    "steps_input": "Open /reserve for OT-02 after two bookings at the station",
+    "expected_result": "The booked times of each bay are on the time line, without names of other drivers",
+    "status": "Pass",
+    "test_file": "test/nearest.test.js"
   }
 ]

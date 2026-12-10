@@ -59,7 +59,12 @@ function loginAgain(ctx) {
 const oneOf = (value, options) => (options.includes(value) ? value : null);
 
 export default {
-  "admin.dashboard": admin({ GET: (ctx) => ctx.render("admin/dashboard.html", { d: reports.dashboard(ctx), reviews: reviews.totals(ctx) }) }),
+  "admin.dashboard": admin({
+    GET: (ctx) => ctx.render("admin/dashboard.html", {
+      d: reports.dashboard(ctx), reviews: reviews.totals(ctx),
+      network: map.points(ctx, { admin: true }).filter((p) => p.charger_count), problems: stations.problemChargers(ctx),
+    }),
+  }),
 
   // ---------------------------------------------------------------- world map: place, move and remove points
   "admin.world_map": admin({
@@ -80,7 +85,7 @@ export default {
     POST(ctx) {
       const id = map.placePoint(ctx, ctx.form, ctx.user.id);
       const point = map.points(ctx, { admin: true }).find((p) => p.id === id);
-      return ctx.json({ point, message: `Charging point “${point.name}” placed.` }, 201);
+      return ctx.json({ point, message: `“${point.name}” is on the map.` }, 201);
     },
   }),
   "admin.api_move_point": adminJson({

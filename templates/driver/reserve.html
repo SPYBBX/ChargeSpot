@@ -1,44 +1,51 @@
 {% extends "base.html" %}
-{% from "macros.html" import csrf %}{% from "icons.html" import icon %}
-{% block title %}Reserve a charger{% endblock %}
+{% from "macros.html" import csrf, bay_inside %}{% from "icons.html" import icon %}
+{% block title %}Reserve a bay{% endblock %}
 {% block content %}
 {% set sel = selected %}
-<div class="page-head"><div><h1>Reserve a charger</h1><p>Booking is free. You pay after charging, for the energy you use.</p></div></div>
-<form method="post" novalidate class="grid side">
+<header class="head"><div><a class="back" href="{{ url_for('driver.station', station_id=sel.station_id) if sel else url_for('driver.world_map') }}">{{ icon('arrow-left', 18) }}{{ sel.station_name if sel else 'Map' }}</a><h1>Reserve a bay</h1></div></header>
+{% if not vehicle %}<div class="notice warn">{{ icon('alert', 20) }}<div>Add your car in your <a href="{{ url_for('driver.profile') }}">account</a> first, so we can check the connector.</div></div>{% endif %}
+{% if not sel %}<p class="empty">There is no charger to reserve at the moment. <a href="{{ url_for('driver.world_map') }}">Open the map</a></p>{% else %}
+<form method="post" novalidate class="booking" id="booking" data-battery="{{ vehicle.battery_kwh if vehicle else 0 }}" data-connector="{{ vehicle.connector_type if vehicle else '' }}" data-now="{{ earliest }}"{% if chosen_time %} data-chosen{% endif %}>
   {{ csrf() }}
-  <div class="card">
-    {% if not vehicle %}<div class="notice warn">{{ icon('alert', 18) }}<div>Add your car in your <a href="{{ url_for('driver.profile') }}">profile</a> first, so we can check the connector.</div></div>{% endif %}
-    <div class="field"><label for="station_id">Station</label>
-      <select id="station_id">{% for s in stations %}<option value="{{ s.id }}" {{ 'selected' if sel and sel.station_id == s.id }}>{{ s.name }}</option>{% endfor %}</select></div>
-    <div class="field"><label for="charger_id">Charger</label>
-      <select id="charger_id" name="charger_id" required{{ invalid('charger_id') }}>
-        {% for c in chargers %}<option value="{{ c.id }}" data-station="{{ c.station_id }}" data-power="{{ c.power_kw }}" data-price="{{ c.price_per_kwh }}" data-connector="{{ c.connector_type }}" {{ 'selected' if sel and sel.id == c.id }}>
-          {{ c.code }}: {{ c.connector_type }} {{ c.current_type }}, {{ c.power_kw|num(0) }} kW, SAR {{ c.price_per_kwh|fixed }}/kWh ({{ c.status }})</option>{% endfor %}
-      </select>{{ field_error('charger_id') }}</div>
-    <div id="compat-warning" class="notice warn" {{ '' if vehicle and sel and sel.connector_type != vehicle.connector_type else 'hidden' }}>{{ icon('ban', 18) }}<div>This charger does not fit your car ({{ vehicle.connector_type if vehicle }}). Choose another one.</div></div>
-    <div class="form-row">
-      <div class="field"><label for="start">Start time</label>
-        <input id="start" name="start" type="datetime-local" value="{{ start }}" min="{{ earliest }}" required{{ invalid('start') }}>
-        <div class="hint">Check-in opens 15 minutes before and closes 15 minutes after.</div>{{ field_error('start') }}</div>
-      <div class="field"><label for="duration">Duration</label>
-        <select id="duration" name="duration"{{ invalid('duration') }}>{% for d in [30, 45, 60, 90, 120, 150, 180, 240] %}<option value="{{ d }}" {{ 'selected' if d == duration }}>{{ d }} minutes</option>{% endfor %}</select>{{ field_error('duration') }}</div>
-    </div>
-    <ul class="rules">
-      <li>{{ icon('clock', 18) }}The charger is held until 15 minutes after your start time.</li>
-      <li>{{ icon('refresh', 18) }}You can change or cancel any time before check-in.</li>
-      <li>{{ icon('circle-check', 18) }}Missed and cancelled bookings cost nothing.</li>
-    </ul>
+  <div class="booking-steps">
+    <fieldset{{ invalid('charger_id') }}><legend>Which bay?</legend>
+      <div class="lot">
+        {% for c in chargers %}
+        {% set fits = not vehicle or c.connector_type == vehicle.connector_type %}
+        <label class="bay {{ c.status|slug }} {{ '' if fits else 'nofit' }}"><input type="radio" name="charger_id" value="{{ c.id }}" data-code="{{ c.code }}" data-power="{{ c.power_kw }}" data-price="{{ c.price_per_kwh }}" data-connector="{{ c.connector_type }}" data-busy="{{ busy[c.id] }}" {{ 'checked' if c.id == sel.id }} {{ '' if fits or c.id == sel.id else 'disabled' }}><span class="bay-in">{{ bay_inside(c, c.status|slug, fits) }}</span></label>
+        {% endfor %}
+      </div>{{ field_error('charger_id') }}
+      <p class="notice warn" id="compat-warning" {{ '' if vehicle and sel.connector_type != vehicle.connector_type else 'hidden' }}>{{ icon('ban', 18) }}<span>This bay does not fit your car ({{ vehicle.connector_type if vehicle }}). Choose another one.</span></p>
+    </fieldset>
+
+    <fieldset><legend>When?</legend>
+      <div class="when">
+        <div class="field"><label for="start">Start time</label>
+          <input id="start" name="start" type="datetime-local" step="900" value="{{ start }}" min="{{ earliest }}" required{{ invalid('start') }}>{{ field_error('start') }}</div>
+        <div class="quick" id="quick" role="group" aria-label="Quick start times" hidden></div>
+      </div>
+      <div class="day" id="day" aria-hidden="true" hidden>
+        <p><span id="day-name"></span><span class="day-key"><i class="mine"></i>You <i class="taken"></i>Already booked</span></p>
+        <div class="day-track" id="day-track"></div>
+        <div class="day-hours">{% for h in [0, 4, 8, 12, 16, 20, 24] %}<span>{{ h }}:00</span>{% endfor %}</div>
+      </div>
+      <p class="field-error" id="clash" role="status" hidden></p>
+    </fieldset>
+
+    <fieldset{{ invalid('duration') }}><legend>How long?</legend>
+      <div class="lengths">{% for d in [30, 45, 60, 90, 120, 150, 180, 240] %}<label><input type="radio" name="duration" value="{{ d }}" {{ 'checked' if d|string == duration|string }}><span>{{ d if d < 60 else (d / 60)|string|replace('.5', '½') }}<small>{{ 'min' if d < 60 else ('hour' if d == 60 else 'hours') }}</small></span></label>{% endfor %}</div>{{ field_error('duration') }}
+    </fieldset>
   </div>
-  <aside class="card estimate" id="estimate" aria-live="polite" data-battery="{{ vehicle.battery_kwh if vehicle else 0 }}" data-connector="{{ vehicle.connector_type if vehicle else '' }}">
-    <h2>Estimate</h2>
-    <p class="big-cost" id="est-cost">SAR {{ (energy * sel.price_per_kwh)|fixed if sel else '—' }}</p>
-    <p class="muted">The most you would pay for this window.</p>
-    <dl class="kv"><dt>Price per kWh</dt><dd id="est-price">SAR {{ sel.price_per_kwh|fixed if sel else '—' }}</dd>
-      <dt>Max energy</dt><dd id="est-energy">{{ energy|fixed(1) }} kWh</dd>
-      <dt>Your car</dt><dd>{{ (vehicle.plate_number ~ ', ' ~ vehicle.connector_type) if vehicle else 'Not added' }}</dd>
-      <dt>Payment</dt><dd>{{ ('Card ending ' ~ card.last4) if card else 'No saved card' }}</dd></dl>
-    <button class="btn block large" type="submit">Confirm reservation</button>
-    <a class="btn ghost block" href="{{ url_for('driver.search') }}">Back to search</a>
+
+  <aside class="bill" aria-live="polite">
+    <p class="bill-bay"><strong id="sum-code">{{ sel.code }}</strong><span id="sum-when"></span></p>
+    <p class="bill-cost"><small>At most</small><strong id="est-cost">SAR {{ (energy * sel.price_per_kwh)|fixed }}</strong></p>
+    <p class="bill-how"><span id="est-energy">{{ energy|fixed(1) }} kWh</span> at <span id="est-price">SAR {{ sel.price_per_kwh|fixed }}</span> per kWh. You pay after charging, only for the energy you use.</p>
+    <p class="bill-clash" id="bill-clash" hidden><strong>This bay is booked then.</strong><button type="button" class="btn" id="next-free"></button></p>
+    <button class="btn dark block large" type="submit" id="confirm-booking">Confirm reservation</button>
+    <p class="bill-small">{{ ('Paid with the card ending ' ~ card.last4 ~ '.') if card else 'You have no saved card yet.' }} Booking and cancelling are free.</p>
   </aside>
 </form>
+{% endif %}
 {% endblock %}

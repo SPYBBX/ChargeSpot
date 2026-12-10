@@ -39,52 +39,56 @@ ok 38 - TC75 every page of the website opens without an error
 ok 39 - TC76 drivers and administrators each get their own part of the website
 ok 40 - TC77 changing a point needs the form token
 ok 41 - TC78 the status of a point follows its chargers
-ok 42 - TC47 a vehicle with valid details is saved
-ok 43 - TC48 a wrong plate number is rejected
-ok 44 - TC49 a battery outside 10 to 200 kWh is rejected
-ok 45 - TC50 only the last 4 digits of a card are stored
-ok 46 - TC51 a wrong or expired card is rejected
-ok 47 - TC57 the dashboard numbers match the data
-ok 48 - TC58 utilization is calculated from sessions and reservations
-ok 49 - TC59 daily, weekly and monthly totals
-ok 50 - TC60 a report can be downloaded as CSV
-ok 51 - TC61 trends of reservations, cancellations and no-shows
-ok 52 - TC62 a backup is created and can be downloaded
-ok 53 - TC63 restoring a backup brings everything back
-ok 54 - TC64 the administrator manages the user accounts
-ok 55 - TC65 the demo history is complete and has no double bookings
-ok 56 - TC12 a valid reservation holds the charger and sends a confirmation
-ok 57 - TC13 an overlapping reservation on the same charger is rejected
-ok 58 - TC14 an out-of-service charger cannot be reserved
-ok 59 - TC15 a charger with the wrong connector cannot be reserved
-ok 60 - TC16 a start time in the past or more than 30 days away is rejected
-ok 61 - TC17 a duration outside 30 to 240 minutes is rejected
-ok 62 - TC18 a no-show expires after 15 minutes and releases the charger
-ok 63 - TC19 cancelling releases the charger
-ok 64 - TC20 a reservation cannot be moved onto another booking
-ok 65 - TC21 a reservation can be moved to a free time
-ok 66 - TC22 two drivers who ask for the same slot at the same moment cannot both get it
-ok 67 - TC23 reserving with the form on the website
-ok 68 - TC82 a driver reviews a station after a reservation
-ok 69 - TC83 without a reservation there is no review
-ok 70 - TC84 a review with wrong input is rejected and text is shown safely
-ok 71 - TC85 a driver has one review per station and can change or delete it
-ok 72 - TC86 the administrator hides a review and shows it again
-ok 73 - TC87 the average rating is right and the search can sort by it
-ok 74 - TC42 filter by connector
-ok 75 - TC43 available only hides busy chargers
-ok 76 - TC44 the nearest station comes first
-ok 77 - TC45 filter by maximum price
-ok 78 - TC46 sort by price, and the search page
-ok 79 - TC33 the administrator creates a station
-ok 80 - TC34 a station with wrong details is rejected
-ok 81 - TC35 a charger is added with its details
-ok 82 - TC36 a charger with a wrong price is rejected
-ok 83 - TC37 the administrator changes the status of a charger
-ok 84 - TC38 a flagged charger is hidden from the search
-ok 85 - TC39 an unused station is deleted, a used station is archived
-ok 86 - TC40 every change is written to the audit history
-ok 87 - TC41 out of service cancels the coming reservations and tells the driver
-# tests 87
-# pass 87
+ok 42 - TC88 the nearest free charger that fits the car
+ok 43 - TC89 held, used, flagged and broken chargers are skipped
+ok 44 - TC90 no free charger, and a wrong position
+ok 45 - TC91 the map and the reservation page for the new booking flow
+ok 46 - TC47 a vehicle with valid details is saved
+ok 47 - TC48 a wrong plate number is rejected
+ok 48 - TC49 a battery outside 10 to 200 kWh is rejected
+ok 49 - TC50 only the last 4 digits of a card are stored
+ok 50 - TC51 a wrong or expired card is rejected
+ok 51 - TC57 the dashboard numbers match the data
+ok 52 - TC58 utilization is calculated from sessions and reservations
+ok 53 - TC59 daily, weekly and monthly totals
+ok 54 - TC60 a report can be downloaded as CSV
+ok 55 - TC61 trends of reservations, cancellations and no-shows
+ok 56 - TC62 a backup is created and can be downloaded
+ok 57 - TC63 restoring a backup brings everything back
+ok 58 - TC64 the administrator manages the user accounts
+ok 59 - TC65 the demo history is complete and has no double bookings
+ok 60 - TC12 a valid reservation holds the charger and sends a confirmation
+ok 61 - TC13 an overlapping reservation on the same charger is rejected
+ok 62 - TC14 an out-of-service charger cannot be reserved
+ok 63 - TC15 a charger with the wrong connector cannot be reserved
+ok 64 - TC16 a start time in the past or more than 30 days away is rejected
+ok 65 - TC17 a duration outside 30 to 240 minutes is rejected
+ok 66 - TC18 a no-show expires after 15 minutes and releases the charger
+ok 67 - TC19 cancelling releases the charger
+ok 68 - TC20 a reservation cannot be moved onto another booking
+ok 69 - TC21 a reservation can be moved to a free time
+ok 70 - TC22 two drivers who ask for the same slot at the same moment cannot both get it
+ok 71 - TC23 reserving with the form on the website
+ok 72 - TC82 a driver reviews a station after a reservation
+ok 73 - TC83 without a reservation there is no review
+ok 74 - TC84 a review with wrong input is rejected and text is shown safely
+ok 75 - TC85 a driver has one review per station and can change or delete it
+ok 76 - TC86 the administrator hides a review and shows it again
+ok 77 - TC87 the average rating is right and the search can sort by it
+ok 78 - TC42 filter by connector
+ok 79 - TC43 available only hides busy chargers
+ok 80 - TC44 the nearest station comes first
+ok 81 - TC45 filter by maximum price
+ok 82 - TC46 sort by price, and the search page
+ok 83 - TC33 the administrator creates a station
+ok 84 - TC34 a station with wrong details is rejected
+ok 85 - TC35 a charger is added with its details
+ok 86 - TC36 a charger with a wrong price is rejected
+ok 87 - TC37 the administrator changes the status of a charger
+ok 88 - TC38 a flagged charger is hidden from the search
+ok 89 - TC39 an unused station is deleted, a used station is archived
+ok 90 - TC40 every change is written to the audit history
+ok 91 - TC41 out of service cancels the coming reservations and tells the driver
+# tests 91
+# pass 91
 # fail 0

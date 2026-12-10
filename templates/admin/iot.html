@@ -3,10 +3,10 @@
 {% from "macros.html" import badge, pagination %}
 {% block title %}Sensor feed{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Sensor feed</h1><p>Status reports received on <code>POST /api/iot/status</code> from charger sensors (run <code>npm run iot</code>).</p></div>
-  <a class="btn outline" href="{{ url_for('admin.iot') }}">{{ icon('refresh', 18) }}Refresh</a></div>
-<dl class="stat-strip">{% for k, v in counts %}<div><dt>{{ badge(k) }}</dt><dd data-count>{{ v }}</dd></div>{% endfor %}</dl>
-<div class="card"><div class="table-wrap"><table><thead><tr><th>Received</th><th>Charger</th><th>Station</th><th>Previous</th><th>Reported</th><th>Result</th><th>Note</th></tr></thead><tbody>
+<header class="head"><div><h1>Sensor feed</h1><p>Status reports received on <code>POST /api/iot/status</code> from charger sensors (run <code>npm run iot</code>).</p></div>
+  <a class="btn outline" href="{{ url_for('admin.iot') }}">{{ icon('refresh', 18) }}Refresh</a></header>
+<dl class="figures wide">{% for k, v in counts %}<div><dt>{{ badge(k) }}</dt><dd data-count>{{ v }}</dd></div>{% endfor %}</dl>
+<div class="block"><div class="table-wrap"><table><thead><tr><th>Received</th><th>Charger</th><th>Station</th><th>Previous</th><th>Reported</th><th>Result</th><th>Note</th></tr></thead><tbody>
 {% for e in events['items'] %}<tr><td>{{ e.created_at|dt('%d %b %Y, %H:%M:%S') }}</td><td><strong>{{ e.code }}</strong></td><td>{{ e.station_name }}</td>
   <td>{{ badge(e.previous_status) if e.previous_status }}</td><td>{{ badge(e.reported_status) }}</td>
   <td>{{ badge('Applied') if e.applied else badge('Ignored') }}</td><td><small>{{ e.note }}</small></td></tr>

@@ -81,7 +81,7 @@ export function create(app, userId, chargerIdValue, startValue, durationValue) {
 
 export function get(app, id, userId) {
   const reservation = app.db.get(
-    `SELECT r.*, c.code, c.connector_type, c.current_type, c.power_kw, c.price_per_kwh, s.name AS station_name,
+    `SELECT r.*, c.station_id, c.code, c.connector_type, c.current_type, c.power_kw, c.price_per_kwh, s.name AS station_name,
        s.address FROM reservations r JOIN chargers c ON c.id = r.charger_id JOIN stations s ON s.id = c.station_id
      WHERE r.id = ? AND r.user_id = ?`, [id, userId]);
   if (!reservation) throw new ServiceError("Reservation not found.", { code: 404 });
@@ -145,6 +145,15 @@ export function upcoming(app, userId) {
     `SELECT r.*, c.code, c.connector_type, c.power_kw, c.price_per_kwh, s.name AS station_name
      FROM reservations r JOIN chargers c ON c.id = r.charger_id JOIN stations s ON s.id = c.station_id
      WHERE r.user_id = ? AND r.status IN ('Reserved', 'Checked In') ORDER BY r.start_time`, [userId]);
+}
+
+/** When these chargers are already booked, for the time line on the reservation page. No names, only times. */
+export function busyTimes(app, chargerIds) {
+  const marks = chargerIds.map(() => "?").join(", ");
+  const rows = app.db.all(
+    `SELECT charger_id, start_time, end_time FROM reservations
+     WHERE charger_id IN (${marks}) AND status IN ('Reserved', 'Checked In') ORDER BY start_time`, chargerIds);
+  return Map.groupBy(rows, (r) => r.charger_id);
 }
 
 export function activeForCharger(app, chargerId) {

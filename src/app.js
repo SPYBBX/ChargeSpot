@@ -121,8 +121,8 @@ class Context {
   /** Shows a ServiceError at the top of the page and next to the field it belongs to. */
   fail(error, prefix = "") {
     if (!(error instanceof ServiceError)) throw error;
-    this.flash(prefix + error.message, "error");
-    if (error.field) this.formErrors[error.field] = error.message;
+    this.flash(prefix + (error.more?.length ? "Please check the marked fields." : error.message), "error");
+    for (const e of [error, ...(error.more ?? [])]) if (e.field) this.formErrors[e.field] = e.message;
   }
 
   abort(code, message) {

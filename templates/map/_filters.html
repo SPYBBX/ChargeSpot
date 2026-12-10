@@ -1,15 +1,12 @@
 {% from "icons.html" import icon %}
 <form class="map-search" role="search" id="map-search">
   <label for="place-q" class="sr-only">Find a charging point, a place or coordinates</label>
-  <input id="place-q" type="text" autocomplete="off" placeholder="Station, city or coordinates">
-  <button class="btn square" type="submit" aria-label="Search">{{ icon('search', 18) }}</button>
+  {{ icon('search', 20) }}<input id="place-q" type="text" autocomplete="off" placeholder="Station, city or coordinates">
+  <button class="sr-only" type="submit">Search</button>
 </form>
-<div class="filter-bar">
-  <div class="seg-group" role="group" aria-label="Charger type">
-    <button type="button" class="seg" data-kind="all" aria-pressed="true">All</button>
-    <button type="button" class="seg" data-kind="AC" aria-pressed="false">AC</button>
-    <button type="button" class="seg" data-kind="DC" aria-pressed="false">DC</button>
-  </div>
-  <label class="checkbox compact"><input type="checkbox" id="only-free"> Free now</label>
-  <button type="button" class="btn outline small" id="locate">{{ icon('crosshair', 16) }}Near me</button>
+<div class="chips" role="group" aria-label="Show only">
+  <button type="button" class="chip" data-filter="free" aria-pressed="false">Free now</button>
+  {% if vehicle %}<button type="button" class="chip" data-filter="fits" aria-pressed="false">Fits my car</button>{% endif %}
+  <button type="button" class="chip" data-filter="AC" aria-pressed="false">AC</button>
+  <button type="button" class="chip" data-filter="DC" aria-pressed="false">DC fast</button>
 </div>

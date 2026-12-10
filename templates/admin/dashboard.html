@@ -1,36 +1,51 @@
 {% extends "base.html" %}
 {% from "icons.html" import icon %}
 {% from "macros.html" import badge, bar_chart %}
-{% block title %}Dashboard{% endblock %}
+{% block title %}Network dashboard{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Network dashboard</h1><p>{{ now|dt('%A %d %B %Y, %H:%M') }}</p></div>
-  <div class="actions"><a class="btn outline" href="{{ url_for('admin.reports') }}">{{ icon('file', 18) }}Reports</a><a class="btn" href="{{ url_for('admin.world_map') }}">{{ icon('plus', 18) }}Place a station</a></div></div>
-<dl class="stat-strip">
-  <div><dt>Revenue today</dt><dd><small>SAR</small> <span data-count>{{ d.revenue_today|num(2) }}</span></dd></div>
-  <div><dt>Charges today</dt><dd><span data-count>{{ d.sessions_today }}</span> <small>{{ d.active_sessions }} now, {{ d.energy_today|num(1) }} kWh</small></dd></div>
-  <div><dt>Upcoming reservations</dt><dd><span data-count>{{ d.upcoming_reservations }}</span> <small>{{ d.drivers }} active drivers</small></dd></div>
+<header class="head"><div><h1>Network dashboard</h1><p class="lead">{{ now|dt('%A %d %B %Y, %H:%M') }}</p></div>
+  <a class="btn" href="{{ url_for('admin.world_map') }}">{{ icon('plus', 20) }}Place a station</a></header>
+
+<div data-live="20">
+<dl class="figures wide">
+  <div><dt>Free now</dt><dd>{{ network|pluck('available_count')|sum }} <small>of {{ d.total_chargers }} bays</small></dd></div>
+  <div><dt>Charging now</dt><dd>{{ d.active_sessions }} <small>{{ d.sessions_today }} today, {{ d.energy_today|num(1) }} kWh</small></dd></div>
+  <div><dt>Revenue today</dt><dd>{{ d.revenue_today|num(2) }} <small>SAR</small></dd></div>
+  <div><dt>Booked ahead</dt><dd>{{ d.upcoming_reservations }} <small>by {{ d.drivers }} active drivers</small></dd></div>
   <div><dt>Rating</dt><dd>{{ reviews.rating|fixed(1) if reviews.rating else '—' }} <small><a href="{{ url_for('admin.reviews') }}">{{ reviews.count }} review{{ '' if reviews.count == 1 else 's' }}</a></small></dd></div>
 </dl>
-<div class="grid side">
-  <section class="card">
-    <div class="card-head"><h2>Revenue, last 7 days (SAR)</h2><a href="{{ url_for('admin.reports') }}">Full report</a></div>
+
+<div class="control">
+  <section class="wall" aria-labelledby="wall-title">
+    <div class="wall-head"><h2 id="wall-title">Every bay, live</h2>
+      <ul class="key"><li><i class="available"></i>Free</li><li><i class="reserved"></i>Reserved</li><li><i class="occupied"></i>In use</li><li><i class="out-of-service"></i>Out of service</li></ul></div>
+    <ul class="wall-list">
+      {% for p in network %}
+      <li><a class="wall-name" href="{{ url_for('admin.station_detail', station_id=p.id) }}"><strong>{{ p.name }}</strong><small>{{ p.available_count }} of {{ p.charger_count }} free</small></a>
+        <span class="wall-bays">{% for c in p.chargers %}<a class="wbay {{ c.status|slug }}" href="{{ url_for('admin.charger_edit', charger_id=c.id) }}" data-key="{{ c.id }}" aria-label="{{ c.code }}, {{ c.status }}{{ ', flagged' if c.flagged }}" data-tip="{{ c.code }}, {{ c.connector_type }} {{ c.power_kw|num(0) }} kW: {{ c.flag_reason if c.flagged else c.status }}">{% if c.status == 'Occupied' %}<svg class="car" aria-hidden="true"><use href="#car"/></svg>{% elif c.flagged %}{{ icon('flag', 13) }}{% endif %}</a>{% endfor %}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+  <div class="control-side">
+    <section aria-labelledby="todo-title"><h2 id="todo-title">Needs attention</h2>
+      <ul class="feed">{% for c in problems %}<li><a href="{{ url_for('admin.charger_edit', charger_id=c.id) }}"><strong>{{ c.code }}</strong><span>{{ c.flag_reason or 'Out of service' }}<small>{{ c.station_name }}</small></span>{{ icon('chevron-right', 18) }}</a></li>
+      {% else %}<li class="empty">Every bay is in service.</li>{% endfor %}</ul></section>
+    <section aria-labelledby="iot-title"><h2 id="iot-title"><a href="{{ url_for('admin.iot') }}">Latest sensor reports</a></h2>
+      <ul class="feed">{% for e in d.recent_iot %}<li><div><strong>{{ e.code }}</strong><span>{{ badge(e.reported_status) }}</span><time>{{ e.created_at|dt('%H:%M') }}</time></div></li>
+      {% else %}<li class="empty">No sensor reports yet.</li>{% endfor %}</ul></section>
+  </div>
+</div>
+</div>
+
+<div class="duo">
+  <section aria-labelledby="rev-title">
+    <div class="sec-head"><h2 id="rev-title">Revenue, last 7 days (SAR)</h2><a href="{{ url_for('admin.reports') }}">Full report</a></div>
     {{ bar_chart(d.revenue_7d, 'SAR ', title='Revenue per day for the last 7 days') }}
     <details class="table-view"><summary>Show as table</summary><div class="table-wrap"><table><tbody>{% for r in d.revenue_7d %}<tr><td>{{ r.label }}</td><td class="num">{{ r.value|money }}</td></tr>{% endfor %}</tbody></table></div></details>
   </section>
-  <section class="card">
-    <div class="card-head"><h2>{{ d.total_chargers }} chargers at {{ d.active_stations }} stations</h2></div>
-    <div class="cells net" aria-hidden="true">{% set n = [0] %}{% for k, v in d.status_counts %}{% for i in range(v) %}<i class="{{ k|slug }}" data-tip="{{ k }}"></i>{% endfor %}{% endfor %}</div>
-    <div class="status-legend">{% for k, v in d.status_counts %}<div>{{ badge(k) }}<strong>{{ v }}</strong></div>{% endfor %}</div>
-    <a class="row-link" href="{{ url_for('admin.flagged') }}"><span class="what"><strong>{{ d.flagged }} flagged</strong><small>Hidden from drivers until you remove the flag</small></span>{{ icon('chevron-right', 18) }}</a>
-    <h3>Latest sensor reports</h3>
-    <div class="table-wrap"><table><tbody>{% for e in d.recent_iot %}<tr><td><strong>{{ e.code }}</strong></td><td>{{ badge(e.reported_status) }}</td><td class="num"><small>{{ e.created_at|dt('%d %b %H:%M') }}</small></td></tr>
-    {% else %}<tr><td class="empty">No sensor reports yet.</td></tr>{% endfor %}</tbody></table></div>
+  <section aria-labelledby="res-title">
+    <div class="sec-head"><h2 id="res-title">Latest bookings</h2><a href="{{ url_for('admin.analytics') }}">Trends</a></div>
+    <ul class="feed">{% for r in d.recent_reservations %}<li><div><strong>{{ r.code }}</strong><span>{{ r.driver_name }}<small>{{ r.start_time|dt('%d %b, %H:%M') }}, {{ r.duration_min }} min at {{ r.station_name }}</small></span>{{ badge(r.status) }}</div></li>{% endfor %}</ul>
   </section>
 </div>
-<section class="card">
-  <div class="card-head"><h2>Recent reservations</h2><a href="{{ url_for('admin.analytics') }}">Trends</a></div>
-  <div class="table-wrap"><table><thead><tr><th>#</th><th>Driver</th><th>Station</th><th>Window</th><th>Booked</th><th>Status</th></tr></thead><tbody>
-  {% for r in d.recent_reservations %}<tr><td>{{ r.id }}</td><td>{{ r.driver_name }}</td><td>{{ r.station_name }} <small>({{ r.code }})</small></td>
-    <td>{{ r.start_time|dt }}, {{ r.duration_min }} min</td><td>{{ r.created_at|dt }}</td><td>{{ badge(r.status) }}</td></tr>{% endfor %}</tbody></table></div>
-</section>
 {% endblock %}

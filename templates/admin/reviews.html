@@ -3,9 +3,9 @@
 {% from "macros.html" import csrf, pagination, stars %}
 {% block title %}Reviews{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Reviews</h1><p>Hide a review that is insulting or not about the station. Hidden reviews do not count in the rating.</p></div>
-  <nav class="tabs pills" aria-label="Filter"><a href="{{ url_for('admin.reviews') }}" {% if not hidden %}class="active" aria-current="page"{% endif %}>All ({{ totals.count }})</a>
-    <a href="{{ url_for('admin.reviews', show='hidden') }}" {% if hidden %}class="active" aria-current="page"{% endif %}>Hidden ({{ totals.hidden }})</a></nav></div>
+<header class="head"><div><h1>Reviews</h1><p>Hide a review that is insulting or not about the station. Hidden reviews do not count in the rating.</p></div>
+  <nav class="switch" aria-label="Filter"><a href="{{ url_for('admin.reviews') }}" {% if not hidden %}class="on" aria-current="page"{% endif %}>All ({{ totals.count }})</a>
+    <a href="{{ url_for('admin.reviews', show='hidden') }}" {% if hidden %}class="on" aria-current="page"{% endif %}>Hidden ({{ totals.hidden }})</a></nav></header>
 <ul class="review-list admin-reviews">
   {% for r in reviews['items'] %}
   <li class="{{ 'is-hidden' if r.is_hidden }}">

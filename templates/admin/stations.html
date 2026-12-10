@@ -3,12 +3,12 @@
 {% block title %}Stations{% endblock %}
 {% from "macros.html" import badge %}
 {% block content %}
-<div class="page-head"><div><h1>Charging stations</h1><p>{{ stations|selectattr('is_active')|length }} active stations.</p></div>
-  <a class="btn" href="{{ url_for('admin.station_new') }}">{{ icon('plus', 18) }}New station</a></div>
-<div class="card"><div class="table-wrap"><table>
-  <thead><tr><th>Station</th><th>District</th><th>Address</th><th class="num">Chargers</th><th class="num">Available</th><th class="num">Issues</th><th>State</th><th></th></tr></thead>
+<header class="head"><div><h1>Stations</h1><p>{{ stations|selectattr('is_active')|length }} active stations.</p></div>
+  <a class="btn" href="{{ url_for('admin.station_new') }}">{{ icon('plus', 18) }}New station</a></header>
+<div class="block"><div class="table-wrap"><table>
+  <thead><tr><th>Station</th><th class="wide-only">District</th><th class="wide-only">Address</th><th class="num">Chargers</th><th class="num">Available</th><th class="num">Issues</th><th>State</th><th></th></tr></thead>
   <tbody>{% for s in stations %}
-    <tr class="{{ '' if s.is_active else 'archived' }}"><td><strong>{{ s.name }}</strong></td><td>{{ s.district }}</td><td><small>{{ s.address }}</small></td>
+    <tr class="{{ '' if s.is_active else 'archived' }}"><td><strong>{{ s.name }}</strong></td><td class="wide-only">{{ s.district }}</td><td class="wide-only"><small>{{ s.address }}</small></td>
       <td class="num">{{ s.charger_count }}</td><td class="num">{{ s.available_count }}</td>
       <td class="num">{% if s.problem_count %}{{ badge('Flagged', s.problem_count ~ (' issues' if s.problem_count > 1 else ' issue')) }}{% else %}0{% endif %}</td>
       <td>{{ badge('Active') if s.is_active else badge('Archived') }}</td>

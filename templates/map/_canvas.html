@@ -1,13 +1,13 @@
 {% from "icons.html" import icon %}
 <div class="map-wrap">
   <div id="map" role="region" aria-label="World map of ChargeSpot charging points" aria-describedby="map-summary"></div>
-  <p id="map-summary" class="sr-only">Every ChargeSpot charging point is a pin on this map. The same points are listed in the panel beside the map.</p>
-  <div class="map-banner" id="offline-banner" role="status" hidden>{{ icon('info', 16) }}<span>No internet connection: showing the built-in offline world map. Street and satellite maps return when you are online.</span></div>
+  <p id="map-summary" class="sr-only">Every ChargeSpot charging point is a sign on this map. The same points are in the list beside the map.</p>
+  <div class="map-banner" id="offline-banner" role="status" hidden>{{ icon('info', 18) }}<span>No internet connection. You see the built-in world map until the street map is back.</span></div>
   <div class="map-legend" aria-label="Map legend">
-    <span class="lg"><span class="lg-pin available">{{ icon('zap', 12) }}</span>Chargers free</span>
-    <span class="lg"><span class="lg-pin busy">{{ icon('clock', 12) }}</span>All busy</span>
-    <span class="lg"><span class="lg-pin offline">{{ icon('ban', 12) }}</span>Out of service</span>
-    <span class="lg"><span class="lg-tag">AC</span><span class="lg-tag">DC</span>Charger type</span>
+    <span><i class="sign available">2</i>Free chargers</span>
+    <span><i class="sign group">6</i>Group of stations</span>
+    <span><i class="sign busy">{{ icon('clock', 13) }}</i>All in use</span>
+    <span><i class="sign offline">{{ icon('ban', 13) }}</i>Out of service</span>
   </div>
   <div class="map-toast" id="map-toast" role="status" aria-live="polite"></div>
 </div>

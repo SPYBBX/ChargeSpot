@@ -1,6 +1,6 @@
 // Stations and chargers (S4-S7, S17, S22): details, status changes, maintenance flags and the audit history.
 import * as geolocation from "../integrations/geolocation.js";
-import { toStr } from "../dates.js";
+import { format, parse, toStr } from "../dates.js";
 import * as v from "../validation.js";
 import { ServiceError } from "../validation.js";
 import { notify } from "./notifications.js";
@@ -235,6 +235,14 @@ export function refreshStatus(app, chargerId) {
   if (hasReservation(app, chargerId, "Checked In")) status = "Occupied";
   else if (hasReservation(app, chargerId, "Reserved")) status = "Reserved";
   if (status !== charger.status) updateStatus(app, chargerId, status);
+}
+
+/** Adds to reserved chargers when their next booking starts, as a short text for the bay: "09:15" or "Fri 09:15". */
+export function withBookings(app, chargers) {
+  const today = format(app.now(), "%Y-%m-%d");
+  const next = new Map(app.db.all("SELECT charger_id, MIN(start_time) AS start FROM reservations WHERE status = 'Reserved' GROUP BY charger_id")
+    .map((r) => [r.charger_id, format(parse(r.start), r.start.startsWith(today) ? "%H:%M" : "%a %H:%M")]));
+  return chargers.map((c) => ({ ...c, booked_from: c.status === "Reserved" ? next.get(c.id) ?? null : null }));
 }
 
 /** Cancels the coming reservations of a charger and tells the drivers why. Returns how many. */

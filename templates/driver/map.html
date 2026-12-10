@@ -3,24 +3,33 @@
 {% block title %}Charging map{% endblock %}
 {% block body_class %}map-page{% endblock %}
 {% block head %}{% include "map/_head.html" %}{% endblock %}
-{% block footer %}{% endblock %}
 {% block content %}
 <div class="map-app" data-role="driver"
      data-points-url="{{ url_for('api.map_points') }}"
+     data-nearest-url="{{ url_for('api.nearest') }}"
      data-station-url="{{ url_for('driver.station', station_id=0) }}"
+     data-reserve-url="{{ url_for('driver.reserve') }}"
      data-connector="{{ vehicle.connector_type if vehicle else '' }}"
+     data-find="{{ '1' if find }}"
      data-focus="{{ focus }}">
-  <aside class="map-side" aria-label="Charging points">
-    <div class="side-head">
-      <h1>Charging map</h1>
-      {% include "map/_filters.html" %}
-    </div>
-    <section id="detail" class="point-detail" hidden aria-live="polite" aria-label="Selected charging point"></section>
-    <div class="list-head"><h2 id="list-title">Points in view</h2><span class="muted small" id="list-count"></span></div>
-    <ul id="point-list" class="point-list" aria-labelledby="list-title"></ul>
-    <p class="map-note small muted" id="updated"></p>
-  </aside>
   {% include "map/_canvas.html" %}
+  <div class="map-top">{% include "map/_filters.html" %}</div>
+  <aside class="deck" id="deck" aria-label="Charging points" data-snap="half">
+    <button type="button" class="grip" id="grip" aria-label="Change the size of the list"><i></i></button>
+    <div class="deck-body">
+      <h1 class="sr-only">Charging map</h1>
+      <div id="deck-home">
+        <button type="button" class="nearest-btn" id="nearest">{{ icon('crosshair', 28) }}<span><strong>Find nearest charger</strong><small>{{ ('Free now, with ' ~ vehicle.connector_type ~ ' for your car') if vehicle else 'The closest one that is free now' }}</small></span></button>
+        {% include "driver/_now.html" %}
+        <div class="list-head"><h2 id="list-title">On this map</h2><span class="muted" id="list-count"></span></div>
+        <ul id="point-list" class="point-list" aria-labelledby="list-title"></ul>
+        <p class="map-note"><span id="updated"></span>{% if current_user %} <a href="{{ url_for('driver.search') }}">Compare prices in a list</a>{% endif %}</p>
+      </div>
+      <section id="find" class="find" hidden aria-live="polite" aria-label="Nearest charger"></section>
+      <section id="detail" class="point-detail" hidden aria-live="polite" aria-label="Selected charging point"></section>
+    </div>
+  </aside>
+  <template id="areas">{% for a in districts %}<option value="{{ a.position }}">{{ a.name }}</option>{% endfor %}</template>
 </div>
 {% endblock %}
 {% block scripts %}{% include "map/_scripts.html" %}{% endblock %}

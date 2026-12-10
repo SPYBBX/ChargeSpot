@@ -1,8 +1,11 @@
 {% extends "base.html" %}
 {% from "macros.html" import csrf %}{% from "icons.html" import icon %}
 {% block title %}Log in{% endblock %}
+{% block body_class %}front gate{% endblock %}
+{% block shell %}<header class="front-top"><a class="brand" href="{{ url_for('auth.index') }}" aria-label="ChargeSpot home"><span class="mark">{{ icon('zap', 20) }}</span>ChargeSpot</a></header>{% endblock %}
 {% block content %}
-<div class="auth">
+{% include "lot_scene.html" %}
+<div class="gate-form">
   <h1>Log in</h1>
   <form method="post" novalidate>
     {{ csrf() }}
@@ -14,8 +17,8 @@
         <button type="button" class="icon-btn" data-show="password" aria-label="Show password" aria-pressed="false">{{ icon('eye', 20) }}</button></div>{{ field_error('password') }}</div>
     <button class="btn block large" type="submit">Log in</button>
   </form>
-  <p class="auth-switch">New to ChargeSpot? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
-  <div class="demo-box"><div><strong>Just looking around?</strong><span>driver@chargespot.sa / Driver@123</span></div>
+  <p class="muted">New to ChargeSpot? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+  <div class="demo"><p><strong>Want to look around first?</strong> Use the demo driver: driver@chargespot.sa / Driver@123</p>
     <button type="button" class="btn outline small" data-fill='{"email": "driver@chargespot.sa", "password": "Driver@123"}'>Fill in demo driver</button></div>
 </div>
 {% endblock %}

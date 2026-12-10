@@ -10,11 +10,12 @@ const validName = (name) => v.maxLength(v.required(name, "Full name", "name"), 8
 
 /** Creates a driver account and returns the new user. */
 export function registerDriver(app, form) {
-  const name = validName(form.get("name"));
-  const email = v.email(form.get("email"));
-  const password = v.password(form.get("password"));
-  if (form.get("confirm") !== password) throw new ServiceError("Passwords do not match.", { field: "confirm" });
-  const phone = v.phone(form.get("phone"));
+  const [name, email, password, phone] = v.checkAll(
+    () => validName(form.get("name")),
+    () => v.email(form.get("email")),
+    () => v.password(form.get("password")),
+    () => v.phone(form.get("phone")),
+    () => { if (form.get("confirm") !== form.get("password")) throw new ServiceError("Passwords do not match.", { field: "confirm" }); });
   if (app.db.get("SELECT id FROM users WHERE email = ?", [email])) {
     throw new ServiceError("An account with this email already exists.", { field: "email" });
   }
