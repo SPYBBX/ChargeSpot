@@ -237,6 +237,8 @@ await phone.login("driver@chargespot.sa", "Driver@123");
 await phone.page.waitForTimeout(MESSAGE);
 await phone.open("/map");
 await phone.keep("map", 5000);
+await phone.findOnMap("Olaya Towers");
+await phone.keep("station", 4000);
 await phone.open("/map?find=1");
 await phone.page.waitForSelector(".hit");
 await phone.keep("nearest", 4000);
