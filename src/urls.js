@@ -43,6 +43,7 @@ export const PATHS = {
   "admin.analytics": "/admin/analytics",
   "admin.reports": "/admin/reports",
   "admin.reports_csv": "/admin/reports.csv",
+  "admin.reports_pdf": "/admin/reports.pdf",
   "admin.users": "/admin/users",
   "admin.user_detail": "/admin/users/:user_id",
   "admin.user_active": "/admin/users/:user_id/active",

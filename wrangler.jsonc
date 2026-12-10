@@ -5,7 +5,7 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "build": { "command": "npm run build", "watch_dir": "templates" },
+  "build": { "command": "npm run build", "watch_dir": ["templates", "src"] },
   "assets": { "directory": "public" },
   "durable_objects": { "bindings": [{ "name": "SERVER", "class_name": "ChargeSpotServer" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChargeSpotServer"] }],

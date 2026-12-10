@@ -1,6 +1,6 @@
 // Turns every page in templates/ into JavaScript: src/generated/templates.js.
 // Runs automatically before the tests, the local website and every publish.
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import nunjucks from "nunjucks";
@@ -16,5 +16,7 @@ const entries = names.sort().map((name) => nunjucks.precompileString(readFileSyn
 }));
 
 mkdirSync(dirname(output), { recursive: true });
-writeFileSync(output, `// Made by tools/build-templates.mjs from templates/. Do not edit.\nexport default {\n${entries.join("\n")}\n};\n`);
+const code = `// Made by tools/build-templates.mjs from templates/. Do not edit.\nexport default {\n${entries.join("\n")}\n};\n`;
+// "npm run dev" also watches src/, so a file that did not change is not written again
+if (!existsSync(output) || readFileSync(output, "utf8") !== code) writeFileSync(output, code);
 console.log(`${names.length} pages -> src/generated/templates.js`);

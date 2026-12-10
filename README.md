@@ -7,7 +7,7 @@ ChargeSpot is a website that puts electric-vehicle charging points on a **world 
 |-----|------------------|
 | **Visitors** | Press **Find nearest charger** to get the closest free charger, or look around on the world map, where every charging point (AC, DC or AC + DC) shows how many chargers are free. Press **Navigate with Google Maps** for directions to its exact coordinates. |
 | **Drivers** | Also reserve a charger for a time window, check in, charge and pay per kWh, see their history and notifications, and **rate and review** the stations they reserved. |
-| **Administrators** | **Click anywhere on the map to place a charging point**, drag it, edit its chargers or remove it. They also have the dashboard, flagged chargers, analytics, reports, reviews, users, audit history, sensor feed and backup. |
+| **Administrators** | **Click anywhere on the map to place a charging point**, drag it, edit its chargers or remove it. They also have the dashboard, flagged chargers, analytics, reports (also as PDF and CSV files), reviews, users, audit history, sensor feed and backup. |
 
 A point that an administrator places is on the drivers' map within seconds.
 
@@ -53,7 +53,7 @@ and about 3 weeks of bookings.
 
 | Command | What it does |
 |---------|--------------|
-| `npm test` | runs the 91 test cases |
+| `npm test` | runs the 92 test cases |
 | `npm run iot` | simulated charger sensors: sends a status report every 5 seconds |
 | `npm run iot -- --url https://ADDRESS` | the same, for the website on Cloudflare |
 | `npm run deploy` | publishes the website to Cloudflare |
@@ -103,12 +103,14 @@ src/services/         business rules
   notifications.js    the driver's inbox                       S14
   iot.js              reports from the charger sensors         S8
   reports.js          dashboard, utilization, trends, reports  S18-S20 S23 S24
+  report-pdf.js       the report as a PDF file                 S23
   backups.js          backup and restore                       S28
 src/integrations/     payment gateway (simulated) and districts with distances
 src/db.js, schema.js  data layer: SQLite
+src/pdf.js            writes PDF files
 src/app.js            one request: login, role, form token, errors
 src/worker.js         start on Cloudflare
-test/                 the 91 test cases
+test/                 the 92 test cases
 tools/                page builder, sensor simulator, screenshots, test results
 ```
 

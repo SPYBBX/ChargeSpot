@@ -125,6 +125,8 @@ await admin.open(`/admin/chargers/${await chargerId("OT-01")}`);
 await admin.shot("11-admin-charger-edit");
 await admin.open("/admin/reports?period=daily");
 await admin.shot("12-admin-reports");
+const [pdf] = await Promise.all([admin.page.waitForEvent("download"), admin.page.getByRole("link", { name: "Download PDF" }).click()]);
+await pdf.saveAs("docs/sample-report.pdf"); // tools/report_pdf_picture.py in the project folder makes the picture 31 from it
 await admin.open("/admin/analytics");
 await admin.shot("13-admin-analytics");
 await admin.open("/admin/reviews");

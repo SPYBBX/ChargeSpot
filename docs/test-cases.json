@@ -817,5 +817,14 @@
     "expected_result": "The booked times of each bay are on the time line, without names of other drivers",
     "status": "Pass",
     "test_file": "test/nearest.test.js"
+  },
+  {
+    "id": "TC92",
+    "use_case": "Admin Dashboard, Reports & Backup (S18–S24, S28)",
+    "title": "Report PDF download",
+    "steps_input": "GET /admin/reports.pdf?period=weekly as the administrator, then as a driver",
+    "expected_result": "PDF file with 12 weekly rows, the total of 3 charges and SAR 39.00, and the stations; the driver gets error 403",
+    "status": "Pass",
+    "test_file": "test/reports.test.js"
   }
 ]

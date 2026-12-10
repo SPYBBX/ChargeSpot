@@ -6,6 +6,7 @@ import * as accounts from "../services/accounts.js";
 import * as backups from "../services/backups.js";
 import * as iot from "../services/iot.js";
 import * as map from "../services/map.js";
+import { reportPdf } from "../services/report-pdf.js";
 import * as reports from "../services/reports.js";
 import * as reservations from "../services/reservations.js";
 import * as reviews from "../services/reviews.js";
@@ -57,6 +58,11 @@ function loginAgain(ctx) {
 }
 
 const oneOf = (value, options) => (options.includes(value) ? value : null);
+
+function downloadReport(ctx, make, type, ending) {
+  const period = oneOf(ctx.query.get("period"), reports.PERIODS) ?? "daily";
+  return ctx.download(make(ctx, period), type, `chargespot-${period}-report-${format(ctx.now(), "%Y%m%d")}.${ending}`);
+}
 
 export default {
   "admin.dashboard": admin({
@@ -232,13 +238,8 @@ export default {
       });
     },
   }),
-  "admin.reports_csv": admin({
-    GET(ctx) {
-      const period = oneOf(ctx.query.get("period"), reports.PERIODS) ?? "daily";
-      return ctx.download(reports.reportCsv(ctx, period), "text/csv; charset=utf-8",
-        `chargespot-${period}-report-${format(ctx.now(), "%Y%m%d")}.csv`);
-    },
-  }),
+  "admin.reports_csv": admin({ GET: (ctx) => downloadReport(ctx, reports.reportCsv, "text/csv; charset=utf-8", "csv") }),
+  "admin.reports_pdf": admin({ GET: (ctx) => downloadReport(ctx, reportPdf, "application/pdf", "pdf") }),
 
   // ---------------------------------------------------------------- users (S21)
   "admin.users": admin({

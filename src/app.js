@@ -160,8 +160,9 @@ class Context {
     return Response.json(data, { status });
   }
 
-  download(text, type, filename) {
-    return new Response(text, {
+  /** content: text or bytes */
+  download(content, type, filename) {
+    return new Response(content, {
       headers: { "Content-Type": type, "Content-Disposition": `attachment; filename=${filename}` },
     });
   }

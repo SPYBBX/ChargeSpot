@@ -27,7 +27,7 @@ Services are in `src/services/`, pages in `templates/`.
 | S20 | Reservation trends | Implemented | `reports.js` | `admin/analytics` | TC61 |
 | S21 | Manage user accounts | Implemented | `accounts.js` | `admin/users`, `admin/user_detail` | TC05, TC64 |
 | S22 | Flagged chargers | Implemented | `stations.js` | `admin/flagged` | TC14, TC38, TC41 |
-| S23 | Usage and revenue reports | Implemented | `reports.js` | `admin/reports`, `/admin/reports.csv` | TC59, TC60 |
+| S23 | Usage and revenue reports | Implemented | `reports.js`, `report-pdf.js` | `admin/reports`, `/admin/reports.pdf`, `/admin/reports.csv` | TC59, TC60, TC92 |
 | S24 | Performance analysis | Implemented | `reports.js` | `admin/reports`, `admin/analytics` | TC58 |
 | S25 | Secure access control | Implemented | `accounts.js`, `passwords.js`, `src/app.js`, `src/cookies.js` | every page | TC04–TC09, TC11, TC71, TC76, TC77, TC79–TC81 |
 | S26 | Scalability | Partially implemented | `src/db.js` (pages of long lists), indexes in `src/schema.js` | – | TC22 |

@@ -4,7 +4,8 @@ import { test } from "node:test";
 import { HOUR, add, local } from "../src/dates.js";
 import * as reports from "../src/services/reports.js";
 import * as reservations from "../src/services/reservations.js";
-import { ADMIN, T0, adminBrowser, chargerId, count, createApp, driverId, fullSession, saraId, userId } from "./helpers.js";
+import { ADMIN, T0, adminBrowser, chargerId, count, createApp, driverBrowser, driverId, fullSession, saraId,
+  userId } from "./helpers.js";
 
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`);
 
@@ -75,6 +76,26 @@ test("TC60 a report can be downloaded as CSV", async () => {
   assert.deepEqual(rows[0].slice(0, 4), ["Period", "Sessions", "Energy (kWh)", "Revenue (SAR)"]);
   assert.deepEqual(rows.at(-1).slice(0, 4), ["TOTAL", "3", "35.00", "39.00"]);
   assert.equal(rows.length, 1 + 12 + 1);
+});
+
+test("TC92 a report can be downloaded as PDF", async () => {
+  const app = createApp();
+  sessionsOnThreeDays(app);
+  app.db.run("UPDATE stations SET name = 'محطة (الشمال)' WHERE name = 'KAFD Fast Charge'"); // Helvetica has no Arabic letters
+  const admin = await adminBrowser(app);
+  assert.match((await admin.get("/admin/reports?period=weekly")).text, /href="\/admin\/reports\.pdf\?period=weekly"/);
+  const r = await admin.get("/admin/reports.pdf?period=weekly");
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("Content-Type"), "application/pdf");
+  assert.equal(r.headers.get("Content-Disposition"), "attachment; filename=chargespot-weekly-report-20261208.pdf");
+  assert.match(r.text, /^%PDF-1\.4/);
+  assert.ok(r.text.endsWith("%%EOF\n"));
+  const words = [...r.text.matchAll(/\((.*?)\) Tj/g)].map((m) => m[1]);
+  assert.equal(words.filter((w) => w.startsWith("Week of")).length, 12);
+  assert.deepEqual(words.slice(words.indexOf("Total"), words.indexOf("Total") + 4), ["Total", "3", "35.00", "39.00"]);
+  assert.ok(words.includes("Olaya Towers Charging Hub"));
+  assert.ok(words.some((w) => /^Station \d+$/.test(w)) && !words.some((w) => w.includes("?")));
+  assert.equal((await (await driverBrowser(app)).get("/admin/reports.pdf")).status, 403); // only for the administrator
 });
 
 test("TC61 trends of reservations, cancellations and no-shows", () => {
